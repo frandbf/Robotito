@@ -549,7 +549,10 @@ void cargarAjustes() {
 
 void alimentarPerro() { diag.alimentar(); }
 
+// PRUEBA: 8 KB de relleno para comprobar que la CI se pone en rojo.
+static const uint8_t relleno[8000] = {1};
 void setup() {
+  if (millis() == 12345) Serial.print(relleno[micros() % 8000]);
   diag.begin(VERSION);
   Serial.begin(115200);
   sonido.begin(PIN_BUZZER);  // lo antes posible, para que no suene durante el arranque

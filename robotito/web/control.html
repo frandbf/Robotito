@@ -260,4 +260,5 @@ function iniciar(){$('app').style.display='';
  setInterval(()=>{if(!ocupado&&$('app').style.display!='none')pedir('/estado')},3000)}
 fetch('/hola',{headers:{'X-Robotito-Token':K}}).then(r=>r.json()).then(h=>{if(h.emparejado)iniciar();else emparejar()})
  .catch(()=>$('st').textContent='Sin conexión con Robotito');
-</script></body></html>
+</script><!-- prueba sin regenerar -->
+</body></html>
