@@ -22,8 +22,10 @@ PAGINAS = [
 for html, h, nombre, descripcion in PAGINAS:
     with open(os.path.join(AQUI, html), "rb") as f:
         crudo = f.read()
-    # mtime=0: el mismo HTML da siempre los mismos bytes (el .h no cambia si la página no cambia)
-    comprimido = gzip.compress(crudo, compresslevel=9, mtime=0)
+    # El mismo HTML da siempre los mismos bytes (el .h no cambia si la página no cambia): mtime=0
+    # fija la fecha, y el byte 9 (el sistema operativo, que cada zlib pone distinto) va en 0xff.
+    comprimido = bytearray(gzip.compress(crudo, compresslevel=9, mtime=0))
+    comprimido[9] = 0xFF
     filas = [", ".join(f"0x{b:02x}" for b in comprimido[i:i + 20]) for i in range(0, len(comprimido), 20)]
     with open(os.path.join(AQUI, "..", h), "w") as f:
         f.write(f"// {descripcion}\n")
