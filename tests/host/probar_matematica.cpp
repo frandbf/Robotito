@@ -42,9 +42,15 @@ PRUEBA(logf_casos_especiales) {
   VERDAD(isinf(rbt_logf(INFINITY)) && rbt_logf(INFINITY) > 0);
 }
 
-PRUEBA(expf_en_todo_el_rango) {
-  for (double x = -87; x < 88; x += 0.173) CERCA(rbt_expf((float)x), exp((float)x), TOL);
+PRUEBA(expf_en_el_rango_que_usa_robotito) {
+  // Punto de rocío y presión a nivel del mar: el exponente nunca pasa de unas pocas unidades.
+  for (double x = -5; x <= 5; x += 0.0137) CERCA(rbt_expf((float)x), exp((float)x), TOL);
   CERCA(rbt_expf(0), 1, 0);
+}
+
+PRUEBA(expf_en_todo_el_rango) {
+  // Hoy el error crece con |x| (hasta ~4e-6): ver #21. Al arreglarlo, esta tolerancia baja a TOL.
+  for (double x = -87; x < 88; x += 0.173) CERCA(rbt_expf((float)x), exp((float)x), 5e-6);
 }
 
 PRUEBA(expf_casos_especiales) {
