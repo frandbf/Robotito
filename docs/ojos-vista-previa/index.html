@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ojos nuevos de Robotito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday maker project: playful but precise, it is a hardware preview
+   IDEA the robot's own face: a dark plastic bezel holding two 128x64 OLED screens
+   PICTURE the two screens large, 1-bit pixels drawn as real OLED dots, live animation
+   COLOUR charcoal plastic, OLED ice white #e9f6ff, sunny accent #ffd23c from the joke face
+   TYPE Nunito 900 for names + Nunito for text
+   LAYOUT stage full width up top, info + controls under it, gallery grid of 23 live tiles below */
+:root{color-scheme:dark;--bg:#16181b;--panel:#202328;--bezel:#0c0d0f;--ink:#eef1f4;--soft:#9aa3ad;--line:#2e3238;--oled:#e9f6ff;--acc:#ffd23c;--new:#7fe0a6;--der:#8fc3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:900}
+.sub{color:var(--soft);margin:0;max-width:66ch}
+.stage{margin-top:22px;background:linear-gradient(180deg,#2a2e34,#1b1e22);border-radius:28px;padding:clamp(14px,2.4vw,28px);box-shadow:inset 0 2px 0 #3a3f46,0 10px 30px #0008}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2.4vw,30px)}
+.scr{background:var(--bezel);border-radius:12px;padding:clamp(6px,1vw,12px);box-shadow:inset 0 0 0 2px #000,inset 0 3px 8px #000}
+.scr canvas{display:block;width:100%;aspect-ratio:2/1;cursor:crosshair}
+.info{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.name{font-size:clamp(32px,4.4vw,48px);font-weight:900;line-height:1.05;letter-spacing:-.02em;margin:0}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:#2b3036;color:var(--soft);margin:8px 6px 0 0;white-space:nowrap}
+.b-hoy{color:#16181b;background:var(--acc)}.b-nueva{color:#16181b;background:var(--new)}.b-derivada{color:#16181b;background:var(--der)}
+.when{margin:12px 0 0;font-size:17px}
+.anim{margin:6px 0 0;color:var(--soft)}
+.ref{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.ref img{width:150px;image-rendering:pixelated;border-radius:8px;background:#fff;display:block}
+.ref .none{width:150px;height:75px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--soft);font-size:13px;text-align:center}
+.ref p{margin:0;color:var(--soft);font-size:14px}.ref b{color:var(--ink)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:inherit;font-weight:700;color:var(--ink);background:#2b3036;border:1px solid #3a4048;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{background:#343a42}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#16181b;border-color:var(--acc)}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 0}
+h2{font-size:24px;line-height:1.1;margin:34px 0 4px;font-weight:900}
+h2+p{margin:0 0 14px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tile{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:10px;text-align:left;display:block;width:100%;min-height:0}
+.tile canvas{display:block;width:100%;aspect-ratio:264/64;image-rendering:pixelated;background:#000;border-radius:6px}
+.tile .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px}
+.tile .n{font-weight:900;font-size:16px}.tile .r{font-size:13px;color:var(--soft);white-space:nowrap}
+.tile[aria-current=true]{border-color:var(--acc)}
+.mouthWrap{display:flex;justify-content:center;margin-top:clamp(10px,2vw,22px)}
+.mscr{width:min(62%,560px);background:var(--bezel);border-radius:12px;padding:clamp(6px,1vw,12px);box-shadow:inset 0 0 0 2px #000,inset 0 3px 8px #000}
+.mscr canvas{display:block;width:100%;aspect-ratio:5/2}
+.mscr .lbl{font-size:12px;color:#5d6670;text-align:center;margin-top:4px}
+.refs{display:grid;gap:10px}
+.tile canvas.mo{width:46%;aspect-ratio:80/32;margin:6px auto 0;background:#000}
+.foot{color:var(--soft);font-size:14px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:760px){.info{grid-template-columns:1fr}}
+@media(max-width:600px){.mscr{width:88%}.screens{gap:8px}.stage{border-radius:18px}.ref img,.ref .none{width:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <h1>Ojos nuevos de Robotito</h1>
+  <p class="sub">Las 23 expresiones redibujadas con el estilo de tus imágenes: los ojos a 128 × 64 píxeles en blanco y negro (pantallas OLED) y la boca a color, como matriz de 80 × 32 puntos en la pantalla grande.</p>
+
+  <section class="stage" aria-label="Pantallas de los ojos">
+    <div class="screens" id="stageScr">
+      <div class="scr"><canvas id="bigL" width="512" height="256" aria-label="Ojo izquierdo"></canvas></div>
+      <div class="scr"><canvas id="bigR" width="512" height="256" aria-label="Ojo derecho"></canvas></div>
+    </div>
+    <div class="mouthWrap"><div class="mscr"><canvas id="bigM" width="800" height="320" aria-label="Boca"></canvas><div class="lbl">pantalla de la boca · zona de 320 × 128 px · 80 × 32 puntos de color</div></div></div>
+  </section>
+
+  <section class="info" aria-live="polite">
+    <div>
+      <h2 class="name" id="nm" style="margin:0">esperando</h2>
+      <div id="bdg"></div>
+      <p class="when" id="when"></p>
+      <p class="anim" id="anim"></p>
+      <p class="anim" id="manim"></p>
+      <div class="ctrls">
+        <button id="prev" aria-label="Expresión anterior">← Anterior</button>
+        <button id="next" aria-label="Expresión siguiente">Siguiente →</button>
+        <button id="follow" aria-pressed="true">Seguir el puntero</button>
+        <button id="blink">Parpadear</button>
+        <button id="talk" aria-pressed="false">Hablar</button>
+      </div>
+      <p class="hint">Con «Seguir el puntero», mueve el mouse (o el dedo) sobre las pantallas: así te seguirán las pupilas con la cámara. Flechas ← → para cambiar de expresión. «Hablar» mueve la boca como cuando suena el zumbador (también habla un momento al cambiar de expresión).</p>
+    </div>
+    <div class="refs"><div class="ref" id="ref"></div><div class="ref" id="mref"></div></div>
+  </section>
+
+  <h2>Las 13 de hoy, con el estilo nuevo</h2>
+  <p>Las mismas que ya usa Robotito. Toca una para verla en grande.</p>
+  <div class="grid" id="gHoy"></div>
+
+  <h2>Las 10 nuevas</h2>
+  <p>Salen de tus imágenes y suman reacciones para la cámara, los avisos y Claude.</p>
+  <div class="grid" id="gNew"></div>
+
+  <p class="foot">Simulación en el navegador: los tamaños y tiempos son los que usaría el programa del Robotito, pero se afinan al verlos en las pantallas reales. Las referencias son tus imágenes de «Caritas v1» (ojos: #1–25; caras completas con boca: #26–41).</p>
+</div></main>
+
+<script>
+{
+const W = 128, H = 64, TAU = Math.PI * 2;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- tiempo, mirada y parpadeo ------------------------------------------------
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function wander(t, seed, rx = 0.8, ry = 0.5, per = 2.4) {
+  const k = Math.floor(t / per + seed), f = (t / per + seed) - k;
+  const e = Math.min(1, f / 0.12), s = e * e * (3 - 2 * e);        // salto rápido y quieto después
+  const ax = (hash(k) * 2 - 1) * rx, ay = (hash(k + 50) * 2 - 1) * ry;
+  const bx = (hash(k + 1) * 2 - 1) * rx, by = (hash(k + 51) * 2 - 1) * ry;
+  return { x: ax + (bx - ax) * s, y: ay + (by - ay) * s };
+}
+let blinkAt = -9;
+function blink(t, seed = 0, per = 4.3) {
+  const extra = t - blinkAt;
+  if (extra >= 0 && extra < 0.18) return 1 - Math.abs(extra - 0.09) / 0.09;
+  const l = (t + seed * 1.7) % per;
+  return l < 0.16 ? 1 - Math.abs(l - 0.08) / 0.08 : 0;
+}
+const bounce = (t, f, a) => -Math.abs(Math.sin(t * f)) * a;
+
+// ---- ojo base -----------------------------------------------------------------
+function base(g) {
+  return { w: 52, h: 44, ox: g.x * 5, oy: g.y * 3, pr: 11, px: g.x, py: g.y, hl: 1,
+           lid: 0, tilt: 0, low: 0, shape: 'eye',
+           brow: { dy: 0, ang: 0, cur: 3, th: 5, len: 30, show: 1 }, fx: [] };
+}
+
+// ---- las 23 expresiones -------------------------------------------------------
+// f(t, i, g): t segundos, i ojo (0 izq, 1 der), g mirada {x,y} en -1..1
+const E = [
+ {id:'esperando', k:'hoy', ref:4, refTxt:'Ojo neutro y atento, con cejas', when:'En reposo. Te sigue con la cámara y mira a su alrededor.', anim:'Saltos de mirada, parpadeo y un leve paralaje del ojo entero.',
+  f(t,i,g){ const p = base(g); p.lid = blink(t,1); return p; }},
+ {id:'pensando', k:'hoy', ref:8, refTxt:'Mirando arriba, una ceja arqueada', when:'Secuencia «idea», o cuando le pides que piense.', anim:'Mira arriba alternando de lado; una ceja sube y la otra se frunce.',
+  f(t,i,g){ const side = Math.sin(t*0.75) > 0 ? -1 : 1; const p = base({x: side*0.65 + Math.sin(t*2)*0.05, y:-0.85});
+   if (i===0) { p.brow.dy=-5; p.brow.cur=6; } else { p.brow.ang=3; p.lid=0.2; p.tilt=0.2; } p.lid = Math.max(p.lid, blink(t,2,5)); return p; }},
+ {id:'durmiendo', k:'derivada', ref:23, refTxt:'Ojos cerrados con pestañas y «Zzz»', when:'Tras un rato quieto, o de noche.', anim:'Respira, y las Z suben por el ojo derecho.',
+  f(t,i,g){ const p = base({x:0,y:0}); p.shape='sleep'; p.oy = 4 + Math.sin(t*1.3)*1.5; p.brow.dy=4; p.brow.ang=-1; p.brow.cur=2; if (i===1) p.fx.push('zzz'); return p; }},
+ {id:'feliz', k:'derivada', ref:24, refTxt:'El ojo cerrado de la #24, en ambos lados', when:'Al saludarte, o cuando le devuelves la sonrisa.', anim:'Ojos ∩ ∩ que rebotan suave, cejas arriba.',
+  f(t,i,g){ const p = base({x:0,y:0}); p.shape='happy'; p.oy = 2 + bounce(t,4,3); p.brow.dy=-4; p.brow.cur=5; return p; }},
+ {id:'triste', k:'hoy', ref:12, refTxt:'Mirando arriba con párpados caídos', when:'Alerta de error.', anim:'Pupilas grandes y brillantes, párpado caído hacia afuera, se balancea.',
+  f(t,i,g){ const p = base({x:Math.sin(t*0.6)*0.25, y:-0.55}); p.pr=12; p.hl=2; p.lid=Math.max(0.28,blink(t,3,6)); p.tilt=-0.5; p.brow.ang=-5; p.brow.dy=-1; return p; }},
+ {id:'enojado', k:'hoy', ref:5, refTxt:'Cejas gruesas en V', when:'Cuando lo sacudes demasiado o algo sale mal.', anim:'Ceño y párpado en V; tiembla al enojarse.',
+  f(t,i,g){ const p = base(wander(t,3,0.4,0.2,1.6)); p.pr=10; p.lid=Math.max(0.3,blink(t,4)); p.tilt=0.55; p.brow.ang=7; p.brow.th=7; p.brow.dy=4; p.brow.cur=1;
+   const c = t % 4; if (c < 0.5) p.ox += Math.sin(t*55)*2*(1-c/0.5); return p; }},
+ {id:'sorprendido', k:'hoy', ref:7, refTxt:'Cejas arriba, pupilas chicas, líneas de susto', when:'Alerta de advertencia o un movimiento brusco.', anim:'Ojos redondos que crecen de golpe, pupilas mínimas y líneas que vibran.',
+  f(t,i,g){ const p = base({x:0,y:-0.1}); const c = t % 3, pop = c < 0.25 ? Math.sin(c/0.25*Math.PI)*5 : 0;
+   p.w = 52 + pop; p.h = 50 + pop; p.pr = 6; p.brow.dy = -8; p.brow.cur = 6; p.oy = -2; p.fx.push('shake'); p.lid = blink(t,5,5.5); return p; }},
+ {id:'confundido', k:'hoy', ref:3, refTxt:'Una ceja alzada y la otra fruncida', when:'Cuando recibe algo que no entiende.', anim:'Ladea la cabeza: un ojo sube y el otro baja; la mirada va y viene.',
+  f(t,i,g){ const p = base({x:Math.sin(t*1.4)*0.6, y:0}); const tilt = Math.sin(t*1.1)*3;
+   if (i===0) { p.brow.dy=-7; p.brow.cur=6; p.oy -= tilt; } else { p.brow.ang=4; p.brow.dy=2; p.h=40; p.lid=0.22; p.tilt=0.3; p.oy += tilt; }
+   p.lid = Math.max(p.lid, blink(t,6)); return p; }},
+ {id:'cansado', k:'hoy', ref:17, refTxt:'Párpados a media asta, mirando arriba', when:'Pausa activa: «llevas 50 min sentado».', anim:'Párpados pesados, parpadeo lento, la mirada se arrastra.',
+  f(t,i,g){ const p = base({x:Math.sin(t*0.4)*0.35, y:-0.35}); const l = (t % 5); const slow = l < 0.7 ? Math.sin(l/0.7*Math.PI) : 0;
+   p.lid = Math.max(0.5, slow); p.tilt=-0.15; p.brow.dy=1; p.brow.ang=-1; p.brow.cur=2; return p; }},
+ {id:'guiño', k:'hoy', ref:24, refTxt:'Un ojo abierto y el otro cerrado en arco', when:'Despedida: «¡Chao!».', anim:'El ojo derecho se cierra con pestañas; el izquierdo mira con brillo.',
+  f(t,i,g){ const p = base({x:0.25,y:-0.2}); if (i===0) { p.brow.dy=-4; p.brow.cur=5; p.pr=12; } else { p.shape='happy'; p.lash=1; p.brow.ang=2; p.brow.dy=2; p.oy=3; } return p; }},
+ {id:'enamorado', k:'hoy', ref:13, refTxt:'Corazones', when:'Secuencia «enamorarse».', anim:'Un corazón negro late dentro de cada ojo.',
+  f(t,i,g){ const p = base(wander(t,7,0.3,0.2,2)); p.shape='heart'; p.beat = Math.pow(Math.abs(Math.sin(t*4.5)),6); p.brow.dy=-4; p.brow.cur=5; return p; }},
+ {id:'mareado', k:'hoy', ref:18, refTxt:'Formas irregulares, pupilas desalineadas', when:'Al sacudirlo.', anim:'Las pupilas giran en círculos, cada una al revés, y el ojo se deforma.',
+  f(t,i,g){ const s = i===0 ? 1 : -1, a = t*3.2*s; const p = base({x:0,y:0}); p.px = Math.cos(a)*0.7; p.py = Math.sin(a)*0.7; p.ox = 0; p.oy = 0;
+   p.w = 52 + Math.sin(t*2.2+i)*5; p.h = 44 + Math.cos(t*2.6+i)*5; p.pr = 9; p.brow.ang = Math.sin(t*2+i*2)*5; p.brow.dy = Math.cos(t*1.7+i)*2; return p; }},
+ {id:'risa', k:'derivada', ref:null, refTxt:'Sin imagen: sale del guiño (#24)', when:'Con el remate de un chiste.', anim:'Ojos ∩ apretados que rebotan rápido, cejas muy arriba.',
+  f(t,i,g){ const p = base({x:0,y:0}); p.shape='laugh'; p.oy = 3 + bounce(t,11,4); p.brow.dy=-7; p.brow.cur=6; p.brow.ang=-1; return p; }},
+ // ---- nuevas
+ {id:'emocionado', k:'nueva', ref:21, refTxt:'Pupilas enormes con brillos y destellos', when:'Saludo cuando vuelves, o un aviso bueno.', anim:'Pupilas gigantes con destellos que titilan y un saltito.',
+  f(t,i,g){ const p = base({x:g.x*0.3,y:g.y*0.3}); p.pr=19; p.hl=0; p.fx.push('sparkle'); p.oy += bounce(t,3,2); p.brow.dy=-5; p.brow.cur=5; p.lid = blink(t,8,5); return p; }},
+ {id:'ko', k:'nueva', ref:22, refTxt:'Ojos en X con cejas', when:'Alerta grave, o si se cae.', anim:'Cruces que se mecen.',
+  f(t,i,g){ const p = base({x:0,y:0}); p.shape='x'; p.rot = Math.sin(t*2+i)*0.18; p.oy=2; p.brow.dy=-2; p.brow.ang=-2; return p; }},
+ {id:'aburrido', k:'nueva', ref:25, refTxt:'Párpado pesado que tapa media pupila', when:'Mucho rato sin nada que hacer.', anim:'Párpado plano y pesado; de vez en cuando mira de reojo.',
+  f(t,i,g){ const side = Math.floor(t/5)%2 ? 0.55 : -0.1; const p = base({x:side, y:0.1}); p.pr=9; p.lid=Math.max(0.5, blink(t,9,7)); p.brow.dy=3; p.brow.cur=0; return p; }},
+ {id:'concentrado', k:'nueva', ref:25, refTxt:'La #25 con las cejas bajas', when:'Mientras Claude trabaja.', anim:'Pupilas chicas y fijas, ceño suave, mirada que casi no se mueve.',
+  f(t,i,g){ const p = base({x:Math.sin(t*6)*0.04, y:0.15}); p.pr=7; p.lid=Math.max(0.3, blink(t,10,6)); p.tilt=0.2; p.brow.dy=3; p.brow.ang=3; p.brow.cur=1; return p; }},
+ {id:'tímido', k:'nueva', ref:14, refTxt:'Cejas caídas, mirando abajo de reojo', when:'Cuando lo miras de frente un rato.', anim:'Te mira un segundo, baja la vista hacia un lado y se sonroja.',
+  f(t,i,g){ const c = t % 4, look = c < 1 ? {x:0,y:-0.1} : {x:-0.7, y:0.7}; const p = base(look); p.low=0.15; p.brow.ang=-3; p.brow.dy=-1; p.fx.push('blush'); p.lid = blink(t,11); return p; }},
+ {id:'escéptico', k:'nueva', ref:3, refTxt:'Una ceja alzada y el otro ojo entrecerrado', when:'Ante algo dudoso.', anim:'Mira de reojo con un ojo entrecerrado y la otra ceja muy arriba.',
+  f(t,i,g){ const p = base({x:-0.6,y:0}); if (i===0) { p.lid=0.45; p.tilt=0.15; p.brow.ang=4; p.brow.dy=4; p.brow.cur=1; } else { p.brow.dy=-8; p.brow.cur=6; }
+   p.lid = Math.max(p.lid, blink(t,12,6)); return p; }},
+ {id:'asustado', k:'nueva', ref:2, refTxt:'Ojos chicos, cejas altas', when:'Ruido o movimiento repentino.', anim:'Ojos altos y chicos, pupilas mínimas, tiembla.',
+  f(t,i,g){ const p = base(wander(t,13,0.3,0.1,0.7)); p.w=40; p.h=48; p.pr=5; p.brow.dy=-7; p.brow.ang=-3; p.brow.cur=5; p.ox += Math.sin(t*60)*1; p.fx.push('shake'); return p; }},
+ {id:'llorando', k:'nueva', ref:9, refTxt:'Ojos cerrados con lágrimas', when:'Varias alertas de error seguidas.', anim:'Ojos apretados, cejas tristes y lágrimas que caen.',
+  f(t,i,g){ const p = base({x:0,y:0}); p.shape='cry'; p.oy = 2 + Math.sin(t*9)*0.8; p.brow.ang=-6; p.brow.dy=-1; p.fx.push('tears'); return p; }},
+ {id:'preocupado', k:'nueva', ref:10, refTxt:'Formas caídas, preocupado', when:'Postura: «endereza la espalda».', anim:'Párpados caídos hacia afuera, pupilas chicas que miran abajo.',
+  f(t,i,g){ const p = base({x:Math.sin(t*0.9)*0.4, y:0.5}); p.pr=9; p.lid=Math.max(0.3,blink(t,14)); p.tilt=-0.5; p.brow.ang=-5; p.brow.dy=-3; p.oy += Math.sin(t*1.5)*1; return p; }},
+ {id:'furioso', k:'nueva', ref:11, refTxt:'Pupilas mínimas, cejas fruncidas', when:'Guardián: alguien usa tu Mac sin ti.', anim:'Pupilas diminutas, cejas extremas y temblor constante.',
+  f(t,i,g){ const p = base(wander(t,15,0.5,0.2,0.9)); p.pr=4; p.hl=0; p.lid=0.18; p.tilt=0.65; p.brow.ang=8; p.brow.th=8; p.brow.dy=4; p.brow.cur=0; p.ox += Math.sin(t*45)*1.5; return p; }},
+];
+
+// ---- dibujo de un ojo en un lienzo de 128x64 ----------------------------------
+function heart(c, r) {
+  c.beginPath(); c.moveTo(0, r*1.1);
+  c.bezierCurveTo(-r*1.6, -r*0.1, -r*1.0, -r*1.3, 0, -r*0.5);
+  c.bezierCurveTo(r*1.0, -r*1.3, r*1.6, -r*0.1, 0, r*1.1); c.fill();
+}
+function star(c, x, y, r) {
+  c.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k*Math.PI/4, rr = k%2 ? r*0.28 : r; c.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); }
+  c.closePath(); c.fill();
+}
+function arcEye(c, w, up, depth, th) {      // ∩ (up) o ‿ (down)
+  c.lineWidth = th; c.beginPath(); c.moveTo(-w*0.42, up ? 6 : -2);
+  c.quadraticCurveTo(0, up ? 6 - depth : -2 + depth, w*0.42, up ? 6 : -2); c.stroke();
+}
+function drawEye(c, p, i, t) {
+  const s = i === 0 ? 1 : -1;                 // lado interno (hacia la nariz)
+  const cx = 64 + p.ox, cy = 38 + p.oy, w = p.w, h = p.h;
+  c.save(); c.translate(cx, cy);
+  c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round';
+
+  if (p.shape === 'eye' || p.shape === 'heart') {
+    c.beginPath(); c.ellipse(0, 0, w/2, h/2, 0, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.ellipse(0, 0, w/2, h/2, 0, 0, TAU); c.clip();
+    c.fillStyle = '#000';
+    const mx = Math.max(0, w/2 - p.pr - 4), my = Math.max(0, h/2 - p.pr - 4);
+    const qx = p.px * mx, qy = p.py * my;
+    if (p.shape === 'heart') { c.translate(qx*0.5, qy*0.5); heart(c, 11 * (1 + (p.beat||0)*0.2)); }
+    else {
+      c.beginPath(); c.arc(qx, qy, p.pr, 0, TAU); c.fill();
+      c.fillStyle = '#fff';
+      if (p.hl) { c.beginPath(); c.arc(qx - p.pr*0.38, qy - p.pr*0.4, Math.max(2, p.pr*0.32), 0, TAU); c.fill(); }
+      if (p.hl === 2) { c.beginPath(); c.arc(qx + p.pr*0.4, qy + p.pr*0.35, 1.6, 0, TAU); c.fill(); }
+      if (p.fx.includes('sparkle')) {
+        c.beginPath(); c.arc(qx - 7, qy - 7, 4.5, 0, TAU); c.fill();
+        c.beginPath(); c.arc(qx + 7, qy + 8, 2.2, 0, TAU); c.fill();
+        star(c, qx + 7, qy - 5, 4 + 2.5*Math.sin(t*7 + i*2));
+        star(c, qx - 6, qy + 7, 2.5 + 1.5*Math.sin(t*5 + 1 + i));
+      }
+    }
+    c.fillStyle = '#000';
+    if (p.low > 0) { c.beginPath(); c.ellipse(0, h/2 + h*0.55 - p.low*h, w*0.75, h*0.6, 0, 0, TAU); c.fill(); }
+    c.restore();
+    // párpado superior (con inclinación) + su borde blanco
+    const lid = Math.min(1, p.lid);
+    if (lid > 0.02) {
+      const k = Math.min(1, lid*4), yc = -h/2 - 1 + lid*(h + 2);
+      const yIn = yc + p.tilt*12*k, yOut = yc - p.tilt*12*k;
+      const yAt = x => yOut + (yIn - yOut) * ((x*s + w/2) / w);
+      const x0 = -w/2 - 3, x1 = w/2 + 3;
+      c.fillStyle = '#000'; c.beginPath();
+      c.moveTo(x0, -h/2 - 30); c.lineTo(x1, -h/2 - 30); c.lineTo(x1, yAt(x1)); c.lineTo(x0, yAt(x0)); c.fill();
+      c.save(); c.beginPath(); c.ellipse(0, 0, w/2 + 1.5, h/2 + 1.5, 0, 0, TAU); c.clip();
+      c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x0, yAt(x0)); c.lineTo(x1, yAt(x1)); c.stroke();
+      c.restore();
+    }
+  } else if (p.shape === 'happy') {
+    arcEye(c, w, true, 22, 5.5);
+    if (p.lash) { c.lineWidth = 3; c.beginPath(); c.moveTo(-s*w*0.40, 5); c.lineTo(-s*w*0.52, 9); c.moveTo(-s*w*0.32, 1); c.lineTo(-s*w*0.46, 2); c.stroke(); }
+  } else if (p.shape === 'laugh') {
+    c.lineWidth = 5.5; c.beginPath();                 // > <  apretados
+    c.moveTo(-s*14, -9); c.lineTo(s*10, 0); c.lineTo(-s*14, 9); c.stroke();
+  } else if (p.shape === 'sleep') {
+    arcEye(c, w, false, 16, 4);
+    c.lineWidth = 2.5; c.beginPath();
+    for (const f of [0.15, 0.4, 0.62]) { const x = (-s)*w*f, y = 4.5 - 1.5; c.moveTo(x, y); c.lineTo(x + (-s)*2, y + 5); }
+    c.stroke();
+  } else if (p.shape === 'cry') {
+    arcEye(c, w*0.9, true, 12, 5.5);
+  } else if (p.shape === 'x') {
+    c.rotate(p.rot || 0); c.lineWidth = 7; c.beginPath();
+    c.moveTo(-14, -14); c.lineTo(14, 14); c.moveTo(14, -14); c.lineTo(-14, 14); c.stroke(); c.rotate(-(p.rot || 0));
+  }
+
+  // ceja
+  const b = p.brow;
+  if (b.show) {
+    const by = -h/2 - 9 + b.dy, half = b.len/2;
+    c.lineWidth = b.th; c.strokeStyle = '#fff'; c.beginPath();
+    c.moveTo(-s*half, by - b.ang); c.quadraticCurveTo(0, by - b.cur, s*half, by + b.ang); c.stroke();
+  }
+
+  // extras
+  if (p.fx.includes('shake')) {
+    const j = Math.sin(t*40) * 1.2, xo = -s*(w/2 + 7) + j;
+    c.lineWidth = 2; c.beginPath();
+    c.moveTo(xo, -8); c.quadraticCurveTo(xo - s*3, 0, xo, 8);
+    c.moveTo(xo - s*5, -5); c.quadraticCurveTo(xo - s*7, 0, xo - s*5, 5); c.stroke();
+  }
+  if (p.fx.includes('blush')) {
+    c.lineWidth = 2; c.beginPath();
+    for (let k = 0; k < 3; k++) { const x = -s*(w*0.18 + k*6); c.moveTo(x, h/2 + 1); c.lineTo(x - 3, h/2 + 6); }
+    c.stroke();
+  }
+  if (p.fx.includes('tears')) {
+    for (let k = 0; k < 2; k++) {
+      const ph = (t*0.7 + k*0.5) % 1, x = -s*(w*0.36), y = 8 + ph*26;
+      c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(x - 3, y - 0.5); c.lineTo(x, y - 7); c.lineTo(x + 3, y - 0.5); c.fill();
+    }
+  }
+  c.restore();
+  if (p.fx.includes('zzz')) {
+    c.save(); c.fillStyle = '#fff'; c.textBaseline = 'middle';
+    for (let k = 0; k < 3; k++) {
+      const ph = (t*0.45 + k/3) % 1; if (ph > 0.9) continue;
+      c.font = `900 ${Math.round(8 + ph*8)}px Nunito, sans-serif`;
+      c.fillText('Z', 96 + ph*18 + Math.sin(ph*6)*2, 34 - ph*28);
+    }
+    c.restore();
+  }
+}
+
+
+// ---- bocas (pantalla a color: 80 x 32 puntos) ---------------------------------
+const MW = 80, MH = 32;
+const COL = { L: '#e9f6ff', R: '#8a1428', P: '#ff7a96' };
+const PAL = [[0,0,0], [233,246,255], [138,20,40], [255,122,150]];   // apagado, contorno/dientes, interior, lengua
+// Boca abierta genérica: esquinas (x±w/2, y+lt / y+rt); borde de arriba tirado a (x, y+top), de abajo a (x, y+bot).
+// Si top ≈ bot es solo una línea (sonrisa cerrada); al hablar, bot baja y se abre.
+function boca(c, o) {
+  const x = o.x ?? 40, y = o.y ?? 16, w = o.w, lt = o.lt || 0, rt = o.rt || 0, top = o.top, bot = o.bot, th = o.th || 2.4;
+  const xl = x - w/2, xr = x + w/2;
+  const path = () => { c.beginPath(); c.moveTo(xl, y + lt); c.quadraticCurveTo(x + (o.cx||0), y + top, xr, y + rt); c.quadraticCurveTo(x + (o.cx||0), y + bot, xl, y + lt); c.closePath(); };
+  c.lineCap = c.lineJoin = 'round';
+  if (bot - top < 1.5) { c.beginPath(); c.moveTo(xl, y + lt); c.quadraticCurveTo(x + (o.cx||0), y + top, xr, y + rt); c.strokeStyle = COL.L; c.lineWidth = th; c.stroke(); }
+  else {
+    path(); c.fillStyle = COL.R; c.fill();
+    c.save(); path(); c.clip();
+    const yTop = y + (lt + rt) / 4 + top / 2, yBot = y + (lt + rt) / 4 + bot / 2;
+    if (o.teethT) { c.fillStyle = COL.L; c.fillRect(xl - 2, y - 30, w + 4, yTop - y + 30 + o.teethT);
+      c.fillStyle = COL.R; for (const g of (o.gaps || [])) c.fillRect(x + g * w / 2 - 0.5, yTop - 4, 1.2, o.teethT + 4); }
+    if (o.teethB) { c.fillStyle = COL.L; c.fillRect(xl - 2, yBot - o.teethB, w + 4, 40);
+      c.fillStyle = COL.R; for (const g of (o.gaps || [])) c.fillRect(x + g * w / 2 - 0.5, yBot - o.teethB, 1.2, o.teethB + 4); }
+    if (o.tongue) { c.fillStyle = COL.P; c.beginPath(); c.ellipse(x + (o.tx || 0), yBot + 1, w * 0.32 * o.tongue, 2 + 6 * o.tongue, 0, 0, TAU); c.fill(); }
+    c.restore();
+    path(); c.strokeStyle = COL.L; c.lineWidth = th; c.stroke();
+  }
+  if (o.dimple) { const sx = o.dimple > 0 ? xr : xl, sy = y + (o.dimple > 0 ? rt : lt), d = Math.sign(o.dimple);
+    c.beginPath(); c.moveTo(sx - d * 1, sy - 3); c.quadraticCurveTo(sx + d * 2, sy, sx - d * 0.5, sy + 3); c.strokeStyle = COL.L; c.lineWidth = 1.6; c.stroke(); }
+}
+function onda(c, x, y, w, n, a, ph, zig, th = 2.4) {     // zigzag (zig) o línea ondulada
+  c.beginPath();
+  for (let k = 0; k <= 60; k++) { const f = k / 60, u = f * n * TAU + ph;
+    const v = zig ? (2 / Math.PI) * Math.asin(Math.sin(u)) : Math.sin(u);
+    const xx = x - w/2 + f * w, yy = y + v * a; k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }
+  c.strokeStyle = COL.L; c.lineWidth = th; c.lineCap = c.lineJoin = 'round'; c.stroke();
+}
+function bocaO(c, x, y, rx, ry, lengua) {               // "o"
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fillStyle = COL.R; c.fill();
+  if (lengua) { c.save(); c.clip(); c.fillStyle = COL.P; c.beginPath(); c.ellipse(x, y + ry, rx * 0.8, ry * 0.6, 0, 0, TAU); c.fill(); c.restore(); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); }
+  c.strokeStyle = COL.L; c.lineWidth = 2.2; c.stroke();
+}
+// m(c, t, tk): t segundos, tk cuánto habla (0..1)
+const M = {
+ esperando:  { ref:26, txt:'Sonrisa suave cerrada (como la de #26, centrada)', anim:'Respira apenas; al hablar se abre.',
+   m(c,t,tk){ boca(c,{w:24, y:13 + Math.sin(t*1.5)*0.5, top:8, bot:8 + tk*12, tongue:tk*0.5}); }},
+ pensando:   { ref:0, txt:'Sin imagen: «mmm» corrido a un lado', anim:'La boquita se corre al lado hacia donde mira, y se mueve un poco.',
+   m(c,t,tk){ const side = Math.sin(t*0.75) > 0 ? -1 : 1; boca(c,{x:40 + side*8 + Math.sin(t*3)*0.8, y:17, w:12, lt:side*1, rt:-side*1, top:0, bot:tk*8}); }},
+ durmiendo:  { ref:0, txt:'Sin imagen: «o» chiquita', anim:'Respira lento: la «o» se abre y se cierra.',
+   m(c,t,tk){ const b = (Math.sin(t*1.3) + 1) / 2; bocaO(c, 40, 18, 2.6 + b*1.6, 2.4 + b*2.4 + tk*3, false); }},
+ feliz:      { ref:0, txt:'Sin imagen: sonrisa ancha cerrada ‿', anim:'Rebota junto con los ojos.',
+   m(c,t,tk){ const y = 11 + (2 + bounce(t,4,3)) * 0.5; boca(c,{w:38, y, top:13, bot:13 + tk*12, th:3, tongue:tk*0.6, dimple:0}); }},
+ triste:     { ref:0, txt:'Sin imagen: arco hacia abajo ⌒', anim:'Le tiembla el labio.',
+   m(c,t,tk){ boca(c,{w:26, y:21, top:-12 + Math.sin(t*22)*0.7, bot:-12 + tk*10}); }},
+ enojado:    { ref:41, txt:'Abierta hacia abajo, con lengua', anim:'Cada tanto tiembla, como los ojos.',
+   m(c,t,tk){ const q = t % 4, sh = q < 0.5 ? Math.sin(t*55)*1.5*(1 - q/0.5) : 0; boca(c,{x:40 + sh, y:20, w:26, top:-14, bot:-2 + tk*6, tongue:0.6}); }},
+ sorprendido:{ ref:30, txt:'«o» chica con lengua', anim:'Late junto con el «pop» de los ojos.',
+   m(c,t,tk){ const q = t % 3, pop = q < 0.25 ? Math.sin(q/0.25*Math.PI) : 0; bocaO(c, 40, 16, 5 + pop*1.5, 6 + pop*2 + tk*2, true); }},
+ confundido: { ref:33, txt:'Zigzag', anim:'El zigzag avanza; al hablar crece.',
+   m(c,t,tk){ onda(c, 40, 16, 46, 5, 3 + tk*2, t*4, true); }},
+ cansado:    { ref:32, txt:'«D» abierta hacia abajo, con lengua', anim:'Cada 5 s bosteza: se abre lento y se cierra.',
+   m(c,t,tk){ const l = t % 5, y = l < 1.6 ? Math.sin(l/1.6*Math.PI) : 0; boca(c,{w:20 + y*6, y:20 - y*2, top:-12 - y*8, bot:0 + y*2 + tk*3, tongue:0.7}); }},
+ 'guiño':    { ref:26, txt:'Sonrisa ladeada con hoyuelo', anim:'La sonrisa sube hacia el lado del guiño.',
+   m(c,t,tk){ boca(c,{x:41, y:14, w:26, lt:-1, rt:-4, top:8, bot:8 + tk*10, cx:2, dimple:1}); }},
+ enamorado:  { ref:36, txt:'Sonrisa abierta grande, con lengua', anim:'Late al ritmo de los corazones.',
+   m(c,t,tk){ const b = Math.pow(Math.abs(Math.sin(t*4.5)),6); boca(c,{w:34 + b*3, y:9, top:2, bot:24 + b*2 + tk*3, tongue:0.6}); }},
+ mareado:    { ref:31, txt:'Abierta y chueca', anim:'Se tambalea de lado a lado.',
+   m(c,t,tk){ const s = Math.sin(t*2.2); boca(c,{x:40 + s*5, y:17, w:22, lt:s*3, rt:-s*3, top:-3, bot:10 + tk*4, tongue:0.6}); }},
+ risa:       { ref:29, txt:'Sonrisa enorme con dientes (el diente separado)', anim:'Se abre y se cierra rápido: «ja-ja-ja».',
+   m(c,t,tk){ const j = Math.abs(Math.sin(t*11)); boca(c,{w:46, y:7 + (3 + bounce(t,11,4))*0.4, top:-1, bot:16 + j*9, teethT:5, gaps:[-0.55,-0.25,0.08,0.2,0.5], tongue:0.6}); }},
+ emocionado: { ref:28, txt:'Muy abierta, dientes arriba y lengua', anim:'Rebota con los ojos y se abre más al hablar.',
+   m(c,t,tk){ boca(c,{w:38, y:7 + bounce(t,3,2), top:0, bot:24 + tk*3, teethT:4, tongue:0.8}); }},
+ ko:         { ref:27, txt:'Abierta, con la lengua afuera', anim:'La lengua cuelga y se balancea.',
+   m(c,t,tk){ boca(c,{w:26, y:14, top:-8, bot:10 + tk*3, lt:2, rt:2});
+     c.save(); c.translate(46, 18); c.rotate(Math.sin(t*2)*0.25); c.fillStyle = COL.P; c.beginPath(); c.roundRect(-3.5, 0, 7.5, 12, 3.8); c.fill();
+     c.strokeStyle = COL.R; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0.3, 2); c.lineTo(0.3, 8); c.stroke(); c.restore(); }},
+ aburrido:   { ref:0, txt:'Sin imagen: línea plana', anim:'Cada 6 s suspira: se abre un poquito.',
+   m(c,t,tk){ const l = t % 6, sus = l < 1.2 ? Math.sin(l/1.2*Math.PI) : 0; boca(c,{x:42, y:17, w:20, lt:0, rt:-1, top:-0.5, bot:-0.5 + sus*6 + tk*6}); }},
+ concentrado:{ ref:0, txt:'Sin imagen: línea chica con la puntita de la lengua', anim:'La puntita de la lengua se mueve de lado.',
+   m(c,t,tk){ const x = 45 + Math.sin(t*6)*1; c.fillStyle = COL.P; c.beginPath(); c.ellipse(x, 17.5, 2.6, 2.8, 0, 0, Math.PI); c.fill(); boca(c,{y:16, w:16, top:0.5, bot:0.5 + tk*6}); }},
+ 'tímido':   { ref:35, txt:'Sonrisita chica, a un lado', anim:'Se corre con la mirada y tiembla cuando la desvía.',
+   m(c,t,tk){ const away = (t % 4) >= 1; boca(c,{x:away ? 34 + Math.sin(t*30)*0.5 : 38, y:15, w:12, lt:-1, rt:0, top:5, bot:5 + tk*6, cx:1}); }},
+ 'escéptico':{ ref:40, txt:'Abierta pequeña, torcida a un lado', anim:'Se tuerce más de a ratos.',
+   m(c,t,tk){ const k = (Math.sin(t*1.2) + 1) / 2; boca(c,{x:46, y:17, w:16, lt:1.5 + k, rt:-1 - k, top:-8, bot:5 + tk*3, tongue:0.5}); }},
+ asustado:   { ref:37, txt:'Mueca con dientes apretados', anim:'Los dientes castañetean.',
+   m(c,t,tk){ const ch = Math.abs(Math.sin(t*30)) * 1.5; boca(c,{w:44, y:16, lt:3, rt:3, top:-9, bot:9 + ch + tk*3, teethT:3.5, teethB:3.5, gaps:[-0.6,-0.3,0,0.3,0.6]}); }},
+ llorando:   { ref:0, txt:'Sin imagen: abierta hacia abajo, temblorosa', anim:'Se abre y se cierra: «buaaa».',
+   m(c,t,tk){ const b = (Math.sin(t*2) + 1) / 2; boca(c,{w:28 + b*4, y:21 + Math.sin(t*9)*0.6, lt:2, rt:2, top:-14 - b*4, bot:-1 + b*2, tongue:0.6}); }},
+ preocupado: { ref:34, txt:'Línea ondulada (alternativa: la «o» chiquita de #39)', anim:'La onda se mueve nerviosa.',
+   m(c,t,tk){ onda(c, 40 + Math.sin(t*0.9)*2, 18, 40, 2, 2 + tk*2, t*2.5, false); }},
+ furioso:    { ref:38, txt:'Gritando, dientes arriba y abajo', anim:'Grita y tiembla.',
+   m(c,t,tk){ boca(c,{x:40 + Math.sin(t*45)*1, w:34, y:10, top:-5, bot:20 + Math.abs(Math.sin(t*6))*2 + tk*3, teethT:4, teethB:4, gaps:[-0.4,0,0.4], tongue:0.5}); }},
+};
+const mo = document.createElement('canvas'); mo.width = MW; mo.height = MH;
+const mc = mo.getContext('2d', { willReadFrequently: true });
+function mbits(e, t, tk) {                      // dibujo suave -> color más cercano de la paleta
+  mc.fillStyle = '#000'; mc.fillRect(0, 0, MW, MH);
+  M[e.id].m(mc, t, tk);
+  const d = mc.getImageData(0, 0, MW, MH).data, out = new Uint8Array(MW * MH);
+  for (let k = 0; k < MW * MH; k++) {        // gris -> blanco/apagado; con color -> interior o lengua
+    const R = d[k*4], G = d[k*4+1], B = d[k*4+2], mx = Math.max(R, G, B), sat = mx - Math.min(R, G, B);
+    out[k] = sat < 70 ? (mx > 110 ? 1 : 0) : (mx < 70 ? 0 : (G > 70 ? 3 : 2)); }
+  return out;
+}
+const APAGADO = 'rgb(22,26,30)';
+function paintMouth(cv, px) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const cw = Math.max(160, Math.round(r.width * dpr)), ch = Math.round(cw * 2 / 5);
+  if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+  const c = cv.getContext('2d'), sc = cw / MW, gap = Math.max(1, sc * 0.22);
+  c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = px[y*MW + x];
+    c.fillStyle = v ? `rgb(${PAL[v]})` : APAGADO; c.fillRect(x*sc, y*sc, sc - gap, sc - gap); }
+}
+function paintMouthThumb(cv, px) {
+  const c = cv.getContext('2d'), img = c.createImageData(MW, MH), d = img.data;
+  for (let k = 0; k < MW * MH; k++) { const col = px[k] ? PAL[px[k]] : [10,12,14]; d[k*4] = col[0]; d[k*4+1] = col[1]; d[k*4+2] = col[2]; d[k*4+3] = 255; }
+  c.putImageData(img, 0, 0);
+}
+let talking = false, talkUntil = 0;
+function habla(t) {
+  if (!talking && t > talkUntil) return 0;
+  return Math.min(1, Math.abs(Math.sin(t*17)) * (0.6 + 0.4*Math.sin(t*5.3)));
+}
+
+// ---- 1 bit: dibujo suave -> umbral -> píxeles ---------------------------------
+const off = document.createElement('canvas'); off.width = W; off.height = H;
+const oc = off.getContext('2d', { willReadFrequently: true });
+function bits(e, i, t, g) {
+  oc.fillStyle = '#000'; oc.fillRect(0, 0, W, H);
+  drawEye(oc, e.f(t, i, g), i, t);
+  const d = oc.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H);
+  for (let k = 0; k < W * H; k++) out[k] = d[k * 4] > 110 ? 1 : 0;
+  return out;
+}
+const OLED = [233, 246, 255];
+function paintBig(cv, px) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const cw = Math.max(128, Math.round(r.width * dpr)), ch = Math.round(cw / 2);
+  if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+  const c = cv.getContext('2d'), sc = cw / W, gap = sc >= 4 ? Math.max(1, sc * 0.14) : 0;
+  c.fillStyle = '#030405'; c.fillRect(0, 0, cw, ch);
+  c.fillStyle = `rgb(${OLED})`; c.shadowColor = 'rgba(200,230,255,.55)'; c.shadowBlur = sc * 0.9;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y*W + x]) c.fillRect(x*sc, y*sc, sc - gap, sc - gap);
+  c.shadowBlur = 0;
+}
+function paintThumb(cv, a, b) {
+  const c = cv.getContext('2d'), img = c.createImageData(264, 64), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < 264; x++) {
+    const o = (y*264 + x) * 4; let on = 0, gapCol = x >= 128 && x < 136;
+    if (x < 128) on = a[y*W + x]; else if (!gapCol) on = b[y*W + x - 136];
+    const col = gapCol ? [32, 35, 40] : on ? OLED : [0, 0, 0];
+    d[o] = col[0]; d[o+1] = col[1]; d[o+2] = col[2]; d[o+3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+}
+
+// ---- interfaz -----------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const label = { hoy: 'Hoy', nueva: 'Nueva', derivada: 'Derivada' };
+let sel = 0, follow = true, pointer = null;
+const tiles = [];
+function makeTiles() {
+  for (const [gid, filt] of [['gHoy', e => e.k !== 'nueva'], ['gNew', e => e.k === 'nueva']]) {
+    $(gid).innerHTML = E.map((e, idx) => filt(e) ? `<button class="tile" data-i="${idx}" aria-label="Ver ${esc(e.id)}"><canvas width="264" height="64"></canvas><canvas class="mo" width="80" height="32"></canvas><span class="t"><span class="n">${esc(e.id)}</span><span class="r">${e.ref ? '#' + e.ref : 'sin imagen'}${M[e.id].ref ? ' · boca #' + M[e.id].ref : ''}</span></span></button>` : '').join('');
+  }
+  document.querySelectorAll('.tile').forEach(b => { tiles.push({ el: b, i: +b.dataset.i, cv: b.querySelector('canvas'), mv: b.querySelector('canvas.mo') }); b.addEventListener('click', () => select(+b.dataset.i, true)); });
+}
+function select(i, scroll) {
+  sel = (i + E.length) % E.length; const e = E[sel];
+  $('nm').textContent = e.id;
+  $('bdg').innerHTML = `<span class="badge b-${e.k}">${label[e.k]}</span><span class="badge">${e.ref ? 'Basada en #' + e.ref : 'Sin imagen'}</span>`;
+  $('when').textContent = 'Cuándo aparece: ' + e.when;
+  $('anim').textContent = 'Ojos: ' + e.anim;
+  const m = M[e.id]; $('manim').textContent = 'Boca: ' + m.anim;
+  $('mref').innerHTML = (m.ref ? `<img src="ref/${m.ref}.png" alt="Cara completa de referencia ${m.ref}" width="120" height="60">` : `<div class="none">sin imagen<br>(boca derivada)</div>`) + `<p><b>Boca${m.ref ? ' · #' + m.ref : ''}</b><br>${esc(m.txt)}</p>`;
+  talkUntil = performance.now() / 1000 + 1.2;
+  $('ref').innerHTML = (e.ref ? `<img src="ref/${e.ref}.png" alt="Imagen de referencia ${e.ref}" width="120" height="60">` : `<div class="none">sin imagen<br>de referencia</div>`) + `<p><b>Ojos</b><br>${esc(e.refTxt)}</p>`;
+  tiles.forEach(t => t.el.setAttribute('aria-current', t.i === sel ? 'true' : 'false'));
+  if (scroll) $('stageScr').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  if (reduce) frame(performance.now());
+}
+$('prev').addEventListener('click', () => select(sel - 1));
+$('next').addEventListener('click', () => select(sel + 1));
+$('follow').addEventListener('click', e => { follow = !follow; e.currentTarget.setAttribute('aria-pressed', String(follow)); });
+$('blink').addEventListener('click', () => { blinkAt = performance.now() / 1000; });
+$('talk').addEventListener('click', e => { talking = !talking; e.currentTarget.setAttribute('aria-pressed', String(talking)); });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') select(sel + 1); if (e.key === 'ArrowLeft') select(sel - 1); });
+const stage = $('stageScr');
+function track(ev) {
+  const r = stage.getBoundingClientRect(), p = ev.touches ? ev.touches[0] : ev;
+  pointer = { x: Math.max(-1, Math.min(1, ((p.clientX - r.left) / r.width) * 2 - 1)), y: Math.max(-1, Math.min(1, ((p.clientY - r.top) / r.height) * 2 - 1)) };
+}
+stage.addEventListener('pointermove', track);
+stage.addEventListener('touchmove', track, { passive: true });
+stage.addEventListener('pointerleave', () => { pointer = null; });
+
+let last = 0, lastThumb = 0;
+function frame(now) {
+  const t = now / 1000, e = E[sel];
+  const g = follow && pointer ? pointer : wander(t, sel * 3.1);
+  paintBig($('bigL'), bits(e, 0, t, g));
+  paintBig($('bigR'), bits(e, 1, t, g));
+  paintMouth($('bigM'), mbits(e, t, habla(t)));
+  if (now - lastThumb > 66 || reduce) {
+    lastThumb = now;
+    for (const tl of tiles) { const x = E[tl.i], gg = wander(t, tl.i * 3.1); paintThumb(tl.cv, bits(x, 0, t, gg), bits(x, 1, t, gg)); paintMouthThumb(tl.mv, mbits(x, t, 0)); }
+  }
+  if (!reduce) requestAnimationFrame(frame);
+}
+makeTiles();
+select(0);
+const ro = new ResizeObserver(() => { if (reduce) frame(performance.now()); });
+ro.observe(stage);
+if (reduce) { frame(performance.now()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => frame(performance.now())); }
+else requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

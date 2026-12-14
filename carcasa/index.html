@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Robotito · Carcasa para impresión 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: visor 3D arriba con comparación contra el modelo anterior; debajo, qué cambia, piezas y armado */
+:root {
+  --bg: #f2f3f4; --panel: #ffffff; --fg: #1d2125; --suave: #5e666e;
+  --acento: #e0661c; --borde: #d8dce0; --escena: #e4e7ea;
+  --f-tit: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-txt: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --panel: #1b1f23; --fg: #e6e9ec; --suave: #9ba4ad;
+  --acento: #f08a3e; --borde: #2d3238; --escena: #191c20; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121417; --panel: #1b1f23; --fg: #e6e9ec; --suave: #9ba4ad;
+  --acento: #f08a3e; --borde: #2d3238; --escena: #191c20; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-txt);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(24px, env(safe-area-inset-top, 0px)); padding-bottom: max(48px, env(safe-area-inset-bottom, 0px)); }
+.env { max-width: 1080px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-family: var(--f-tit); font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0; line-height: 1.1; }
+h2 { font-family: var(--f-tit); font-size: 1.1rem; margin: 0; }
+.eti { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+p { margin: 0; max-width: 70ch; }
+#visor { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 70vh; min-height: 320px; background: var(--escena);
+  border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; touch-action: none; }
+#visor canvas { display: block; width: 100%; height: 100%; }
+.ayuda { position: absolute; left: 12px; bottom: 10px; font-size: .75rem; color: var(--suave); pointer-events: none; }
+#estado { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); pointer-events: none; }
+#estado[hidden] { display: none; }
+.barra { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; }
+.grupo { display: grid; gap: 6px; }
+.grupo > span { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 600 .85rem var(--f-txt); color: var(--fg); background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--acento); }
+button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: #fff; }
+button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+input[type=range] { width: 200px; max-width: 100%; accent-color: var(--acento); }
+.tabla { overflow-x: auto; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; min-width: 600px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); font-weight: 400; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.mejor { color: var(--acento); font-weight: 600; }
+code { font-family: var(--f-mono); font-size: .82em; }
+.chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chip i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid var(--borde); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.caja ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: .9rem; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--suave); }
+.nota2 { font-size: .88rem; color: var(--suave); }
+</style></head><body>
+
+<div class="env">
+  <header style="display:grid;gap:8px">
+    <span class="eti">110 × 90 × 45 mm · con soportes para cada módulo</span>
+    <h1>Robotito Mecha compacto</h1>
+    <p>La misma cara y los mismos detalles, con la mitad de profundidad. Sin protoboard ni MB102: cada módulo tiene su lugar impreso en la carcasa, con postes para tornillos, rieles o guías, medidos sobre tus placas reales.</p>
+  </header>
+
+  <div id="visor" aria-label="Vista 3D de la carcasa comparada con el modelo anterior">
+    <div class="ayuda">Arrastra para girar · rueda o pellizco para acercar</div>
+    <div id="estado">Cargando piezas…</div>
+  </div>
+
+  <div class="barra">
+    <div class="grupo"><span>Vista</span>
+      <div class="seg" id="modos">
+        <button data-m="armado" aria-pressed="true">Armado</button>
+        <button data-m="imprimir" aria-pressed="false">Como se imprime</button>
+      </div></div>
+    <div class="grupo"><span>Mostrar</span>
+      <div class="seg">
+        <button id="b-actual" aria-pressed="true">Contorno del anterior</button>
+        <button id="b-tapa" aria-pressed="true">Tapa trasera</button>
+        <button id="b-comp" aria-pressed="true">Componentes</button>
+        <button id="b-girar" aria-pressed="true">Girar solo</button>
+      </div></div>
+    <div class="grupo"><span>Despiezar</span>
+      <input id="despiece" type="range" min="0" max="1" step="0.01" value="0" aria-label="Separar las piezas"></div>
+  </div>
+  <div class="leyenda">
+    <span class="chip"><i style="background:transparent;border:1.5px dashed #2f8fd8"></i>Contorno del modelo anterior (116 × 100 × 90)</span>
+    <span class="chip"><i style="background:#3fa66b"></i>Componentes por dentro, a tamaño real (quita la tapa para verlos)</span>
+  </div>
+
+  <h2>Qué cambia</h2>
+  <div class="tabla">
+    <table>
+      <thead><tr><th></th><th>Modelo anterior</th><th>Esta carcasa</th></tr></thead>
+      <tbody>
+        <tr><td>Cabeza</td><td class="n">116 × 100 × 90 mm</td><td class="n mejor">110 × 90 × 45 mm</td></tr>
+        <tr><td>Espacio en el escritorio (base)</td><td class="n">100 × 72 mm</td><td class="n mejor">80 × 56 mm</td></tr>
+        <tr><td>Alto total</td><td class="n">116 mm</td><td class="n mejor">106 mm</td></tr>
+        <tr><td>Volumen de plástico</td><td class="n">~248 cm³</td><td class="n mejor">~149 cm³</td></tr>
+        <tr><td>Peso estimado (PLA, 20 %)</td><td class="n">200–230 g</td><td class="n mejor">120–135 g</td></tr>
+        <tr><td>Alimentación</td><td>Jack de la MB102 por la tapa</td><td>2 USB: el del Nano por el lateral izquierdo y el de la ESP32-CAM-MB por el cuello</td></tr>
+        <tr><td>Sujeción</td><td>Silicona caliente</td><td>Tornillos M2, rieles y guías impresas</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols">
+    <div class="caja"><h2>Cómo se sujeta cada componente</h2>
+      <ul>
+        <li><b>OLED ×2:</b> 4 postes por ojo; la placa se atornilla desde atrás con M2 × 5, con el vidrio apoyado en la ventana.</li>
+        <li><b>TFT de la boca:</b> 4 postes de 3,9 mm (el grosor de la pantalla) y M2 × 6. La ventana mide 41 × 31, el área activa en horizontal.</li>
+        <li><b>ESP32-CAM + MB:</b> entra desde atrás entre dos rieles (30 mm), con la cámara contra el agujero del lente. Una columna de la tapa la empuja contra el frente: pon 1–2 mm de cinta de espuma en su punta.</li>
+        <li><b>Nano 33 IoT:</b> en una placa perforada de 50 × 24 atornillada a 4 postes de la tapa (M2 × 5, abre los agujeros de la placa a 2,2 mm). El USB sale por la muesca del lateral izquierdo.</li>
+        <li><b>Zumbador:</b> se desliza entre dos guías en el lateral izquierdo, frente a sus agujeros, hasta el tope.</li>
+        <li><b>Sensor de clima:</b> por fuera, dentro de la oreja derecha; los cables entran por la ranura.</li>
+        <li><b>Cable de la MB:</b> baja por la ranura del piso y sale por la canaleta del cuello, atrás. Al atornillar la cabeza queda cerrada como un túnel.</li>
+      </ul></div>
+    <div class="caja"><h2>Orden de armado y avisos</h2>
+      <ul>
+        <li><b>Primero el cuello</b> (4 × M2.5 × 10 desde adentro): los tornillos delanteros quedan bajo la TFT.</li>
+        <li>Pasa el cable USB por la canaleta y la ranura <b>antes</b> de poner la cámara.</li>
+        <li>Luego OLED, TFT, zumbador, cámara. Al final la tapa con el Nano (4 × M2.5 × 10): conecta el USB del Nano por la muesca y cierra.</li>
+        <li><b>Dos cables USB:</b> uno para el Nano y otro para la MB. Con un cargador de 5 V y 2 A y un cable doble (1 a 2 micro-USB) basta un enchufe.</li>
+        <li>Los agujeros largos de la TFT (≈ 56 mm) salen de la foto: imprime primero solo el frente (unos 3 mm) y prueba que las pantallas calcen.</li>
+      </ul></div>
+  </div>
+
+  <h2>Piezas</h2>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Archivo</th><th>Cant.</th><th>Color</th><th>Medidas</th><th>Cómo va en la cama</th></tr></thead>
+      <tbody>
+        <tr><td><code>01_cuerpo.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#70767a"></i>Gris</span></td><td class="n">110 × 90 × 42</td><td>Con el frente apoyado (abierto hacia arriba). Sin soportes.</td></tr>
+        <tr><td><code>02_tapa_trasera.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#70767a"></i>Gris</span></td><td class="n">110 × 90 × 22,5</td><td>La cara exterior abajo; los postes y la columna quedan hacia arriba.</td></tr>
+        <tr><td><code>10_base_cuello.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">80 × 56 × 16</td><td>El pie abajo.</td></tr>
+        <tr><td><code>03_visor_marco.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">102 × 28 × 3</td><td>Plano.</td></tr>
+        <tr><td><code>06_boca_marco.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">51 × 41 × 3</td><td>Plano.</td></tr>
+        <tr><td><code>05_ceja_x2.stl</code></td><td class="n">2</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">24 × 4 × 3</td><td>Plana. Imprime dos copias.</td></tr>
+        <tr><td><code>07_oreja_x2.stl</code></td><td class="n">2</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">Ø30 × 9,4</td><td>Rejilla abajo. Imprime dos copias.</td></tr>
+        <tr><td><code>08_antena_base.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#f07a2a"></i>Naranjo</span></td><td class="n">Ø16 × 4</td><td>Plana.</td></tr>
+        <tr><td><code>09_antena_bola.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#e5352b"></i>Rojo o transparente</span></td><td class="n">Ø9</td><td>Tiene base plana. O usa un LED de 5 mm.</td></tr>
+        <tr><td><code>04_visor_panel.stl</code></td><td class="n">1</td><td><span class="chip"><i style="background:#16191c"></i>Negro</span></td><td class="n">94 × 20 × 1,2</td><td>Plano. Va dentro del marco del visor.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="nota2">El cuerpo ahora cabe en una cama de 120 × 120 mm y se imprime en unas 4–5 h, en vez de 8–10 h. Los detalles de color son las mismas piezas del modelo anterior.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const visor = document.getElementById('visor'), estado = document.getElementById('estado');
+  if (!window.THREE || !THREE.OrbitControls) { estado.textContent = 'No se pudo cargar el visor 3D. Recarga la página.'; return; }
+  const PI = Math.PI, V3 = THREE.Vector3;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
+  visor.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 4000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.8;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 0.75));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.8); sol.position.set(180, 300, 240); sol.castShadow = true;
+  sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.6;
+  sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220 }); scene.add(sol);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  piso.rotation.x = -PI / 2; piso.receiveShadow = true; scene.add(piso);
+  function fondo() { scene.background = new THREE.Color(css('--escena') || '#e4e7ea'); }
+  fondo(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fondo);
+  new MutationObserver(fondo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const plastico = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, side: THREE.DoubleSide });
+  const GRIS = plastico(0x70767a), NARANJO = plastico(0xf07a2a), NEGRO = plastico(0x16191c),
+    ROJO = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2a1f, emissiveIntensity: 0.8, side: THREE.DoubleSide });
+
+  // Robot: X derecha, Y arriba, Z hacia adelante; la cara del frente queda en Z = 40.
+  // Cabeza 110 × 90 × 45: cuerpo de Z = 40 a Z = -2, tapa de -2 a -5. Centro de la profundidad: Z = 17,5.
+  const PIEZAS = [
+    { f: '01_cuerpo', m: GRIS, n: [0, 0, 0], arm: g => { g.scale.z = -1; g.position.z = 40; }, imp: [0, 0] },
+    { f: '02_tapa_trasera', m: GRIS, n: [0, 0, -1], arm: g => { g.scale.x = -1; g.position.z = -5; }, imp: [125, 0] },
+    { f: '03_visor_marco', m: NARANJO, n: [0, 0, 1], arm: g => g.position.set(0, 20, 40), imp: [0, 80] },
+    { f: '04_visor_panel', m: NEGRO, n: [0, 0, 1], arm: g => g.position.set(0, 20, 40), imp: [0, 115] },
+    { f: '05_ceja_x2', m: NARANJO, n: [0, 0, 1], arm: g => { g.position.set(-33, 37, 40); g.rotation.z = -0.2; }, imp: [-75, 80] },
+    { f: '05_ceja_x2', m: NARANJO, n: [0, 0, 1], arm: g => { g.position.set(33, 37, 40); g.rotation.z = 0.2; }, imp: [-75, 90] },
+    { f: '06_boca_marco', m: NARANJO, n: [0, 0, 1], arm: g => g.position.set(0, -19, 40), imp: [95, 90] },
+    { f: '07_oreja_x2', m: NARANJO, n: [1, 0, 0], arm: g => { g.rotation.y = -PI / 2; g.position.set(64.4, 15.5, 19); }, imp: [150, 90] },
+    { f: '07_oreja_x2', m: NARANJO, n: [-1, 0, 0], arm: g => { g.rotation.y = PI / 2; g.position.set(-64.4, 15.5, 19); }, imp: [185, 90] },
+    { f: '08_antena_base', m: NARANJO, n: [0, 1, 0], arm: g => { g.rotation.x = -PI / 2; g.position.set(0, 45, 4); }, imp: [-75, 110] },
+    { f: '09_antena_bola', m: ROJO, n: [0, 1, 0], arm: g => { g.rotation.x = -PI / 2; g.position.set(0, 75, 4); }, imp: [-55, 110] },
+    { f: '10_base_cuello', m: NARANJO, n: [0, -1, 0], arm: g => { g.rotation.y = PI; g.position.set(0, -61, 17.5); }, interno: g => { g.rotation.x = -PI / 2; }, imp: [230, 0] }
+  ];
+
+  const armado = new THREE.Group(), impresion = new THREE.Group();
+  scene.add(armado, impresion); impresion.visible = false;
+  const cache = {};
+  const cargar = f => cache[f] || (cache[f] = fetch('visor/' + f + '.json').then(r => { if (!r.ok) throw new Error(f); return r.json(); }).then(d => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(d.v, 3)); g.setIndex(d.t);
+    const plana = g.toNonIndexed(); plana.computeVertexNormals(); return plana;
+  }));
+  let tapa = null;
+
+  // Prisma octogonal (perfil con chaflán) para el contorno de comparación
+  function octo(w, h, c, z0, z1) {
+    const x = w / 2, y = h / 2, s = new THREE.Shape();
+    [[-x + c, -y], [x - c, -y], [x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c]]
+      .forEach(([a, b], i) => i ? s.lineTo(a, b) : s.moveTo(a, b));
+    const g = new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }); g.translate(0, 0, z0); return g;
+  }
+  // Contorno del modelo actual: cabeza 116 × 100 × 90 (Z de 40 a -50) y base 100 × 72 bajo el cuello
+  const actual = new THREE.Group();
+  const lineas = new THREE.LineDashedMaterial({ color: 0x2f8fd8, dashSize: 4, gapSize: 3 });
+  const contorno = geo => { const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineas); l.computeLineDistances(); return l; };
+  actual.add(contorno(octo(116, 100, 14, -50, 40)));
+  const pieViejo = contorno(new THREE.BoxGeometry(100, 6, 72)); pieViejo.position.set(0, -63, -5); actual.add(pieViejo);
+  actual.position.y = 5; // el actual es más alto: su base queda en el mismo piso
+  armado.add(actual); actual.userData.fija = true;
+
+  // Componentes por dentro (cajas a escala con las medidas de las placas)
+  const comp = new THREE.Group(); comp.userData.fija = true;
+  const verde = new THREE.MeshStandardMaterial({ color: 0x3fa66b, roughness: 0.6 }), azul = new THREE.MeshStandardMaterial({ color: 0x2f6fb5, roughness: 0.6 }),
+    perf = new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.8 }), negroc = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 }),
+    metal = new THREE.MeshStandardMaterial({ color: 0xb9bec2, metalness: 0.7, roughness: 0.35 });
+  const bloque = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; comp.add(b); return b; };
+  // Medidas reales; Z = 40 − profundidad desde el frente
+  for (const X of [-33, 33]) {
+    bloque(26.7, 19.2, 1.3, X, 20, 36.35, negroc);                          // vidrio OLED
+    bloque(27.3, 27.8, 1.6, X, 20, 34.8, azul);                             // placa GM009605
+    bloque(10, 3, 22, X, 32, 23, negroc);                                   // pines + Dupont
+  }
+  bloque(47, 36.5, 3.6, 0, -19, 35.2, negroc);                              // pantalla TFT 2,0"
+  bloque(60, 36.5, 1.6, 0, -19, 32.3, azul);                                // placa GMT020-02
+  bloque(4, 21, 22.5, 27, -19, 20.25, negroc);                              // pines + Dupont
+  bloque(13, 23, 8, 0, 15, 33, negroc);                                     // cámara OV2640
+  bloque(30, 50, 10, 0, 15, 24, verde);                                     // ESP32-CAM + MB
+  bloque(11, 20, 8.5, 0, -20, 20.25, metal);                                // enchufe USB de la MB
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 20, 12), negroc);
+  cable.position.set(0, -40, 20); comp.add(cable);                         // baja por la ranura del piso
+  const cable2 = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 34, 12), negroc);
+  cable2.rotation.x = PI / 2; cable2.position.set(0, -50, 3); comp.add(cable2); // sale por la canaleta del cuello, atrás
+  bloque(50, 24, 1.6, -26, -19, 1.8, perf);                                 // placa perforada
+  bloque(45, 18, 4, -29.5, -19, 7, azul);                                   // Nano 33 IoT
+  bloque(8, 7.5, 3, -50, -19, 7, metal);                                    // su USB, en la muesca
+  bloque(12, 35, 19.5, -46, 12.5, 18.75, negroc);                           // zumbador
+  armado.add(comp);
+
+  // Extras: pantallas, lente y varilla de la antena
+  function extras() {
+    const cOjo = document.createElement('canvas'); cOjo.width = 256; cOjo.height = 128;
+    const g = cOjo.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#dff4ff';
+    g.beginPath(); g.roundRect ? g.roundRect(86, 18, 84, 92, 24) : g.rect(86, 18, 84, 92); g.fill();
+    const tOjo = new THREE.CanvasTexture(cOjo);
+    const cBoca = document.createElement('canvas'); cBoca.width = 460; cBoca.height = 260;
+    const b = cBoca.getContext('2d'); b.fillStyle = '#050505'; b.fillRect(0, 0, 460, 260);
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 30; c++) {
+      const x = (c - 14.5) / 14.5, on = Math.abs(x) < 0.85 && Math.abs(r - (4 + 4.2 * (1 - x * x))) < 1.1 + 0.4 * (1 - x * x);
+      b.fillStyle = on ? '#ffb347' : '#1c1408'; b.beginPath(); b.arc(c * 15.33 + 7.7, 50 + r * 13.3 + 6.7, 4.8, 0, 7); b.fill();
+    }
+    const tBoca = new THREE.CanvasTexture(cBoca);
+    const fr = new THREE.Group(); fr.userData.n = new V3(0, 0, 0);
+    for (const X of [-33, 33]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(23, 11.5), new THREE.MeshBasicMaterial({ map: tOjo })); p.position.set(X, 20, 38); fr.add(p); }
+    const boca = new THREE.Mesh(new THREE.PlaneGeometry(41, 31), new THREE.MeshBasicMaterial({ map: tBoca })); boca.position.set(0, -19, 38); fr.add(boca);
+    const lente = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 5, 32), new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.3 }));
+    lente.rotation.x = PI / 2; lente.position.set(0, 20, 37); fr.add(lente);
+    armado.add(fr);
+    const varilla = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 32, 12), metal);
+    varilla.position.set(0, 63, 4); varilla.userData.n = new V3(0, 1, 0); armado.add(varilla);
+  }
+
+  Promise.all(PIEZAS.map(p => cargar(p.f))).then(geos => {
+    PIEZAS.forEach((p, i) => {
+      const mesh = new THREE.Mesh(geos[i], p.m); mesh.castShadow = mesh.receiveShadow = true;
+      const g = new THREE.Group();
+      if (p.interno) { const in_ = new THREE.Group(); p.interno(in_); in_.add(mesh); g.add(in_); } else g.add(mesh);
+      p.arm(g); g.userData.base = g.position.clone(); g.userData.n = new V3(...p.n);
+      armado.add(g); if (p.f === '02_tapa_trasera') tapa = g;
+      const m2 = new THREE.Mesh(geos[i], p.m); m2.castShadow = true; m2.rotation.x = -PI / 2;
+      m2.position.set(p.imp[0] - 110, 0, -p.imp[1] + 40);
+      impresion.add(m2);
+    });
+    extras();
+    armado.children.forEach(g => { if (!g.userData.base) g.userData.base = g.position.clone(); });
+    estado.hidden = true;
+    despiezar();
+  }).catch(() => { estado.textContent = 'No se pudieron cargar los archivos STL.'; });
+
+  const despiece = document.getElementById('despiece');
+  function despiezar() {
+    const k = +despiece.value * 60;
+    armado.children.forEach(g => { if (g.userData.base && !g.userData.fija) g.position.copy(g.userData.base).addScaledVector(g.userData.n || new V3(), k); });
+  }
+  despiece.addEventListener('input', despiezar);
+
+  const VISTAS = { armado: [{ p: [200, 100, 280], t: [0, 0, 0] }, -61.5], imprimir: [{ p: [40, 300, 300], t: [10, 0, -20] }, -0.01] };
+  function modo(m) {
+    armado.visible = m === 'armado'; impresion.visible = m === 'imprimir';
+    camera.position.set(...VISTAS[m][0].p); controls.target.set(...VISTAS[m][0].t);
+    piso.position.y = VISTAS[m][1];
+    document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  }
+  document.querySelectorAll('#modos button').forEach(b => b.addEventListener('click', () => modo(b.dataset.m)));
+  const alternar = (id, fn) => document.getElementById(id).addEventListener('click', e => e.currentTarget.setAttribute('aria-pressed', fn()));
+  alternar('b-tapa', () => tapa ? (tapa.visible = !tapa.visible) : true);
+  alternar('b-actual', () => (actual.visible = !actual.visible));
+  alternar('b-comp', () => (comp.visible = !comp.visible));
+  alternar('b-girar', () => (controls.autoRotate = !controls.autoRotate));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { controls.autoRotate = false; document.getElementById('b-girar').setAttribute('aria-pressed', false); }
+  modo('armado');
+
+  function tam() { const r = visor.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+  new ResizeObserver(tam).observe(visor); tam();
+  (function animar(t) {
+    requestAnimationFrame(animar); controls.update();
+    ROJO.emissiveIntensity = 0.4 + 0.5 * (0.5 + 0.5 * Math.sin((t || 0) / 400));
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body></html>

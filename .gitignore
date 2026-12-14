@@ -1,0 +1,19 @@
+# Claves: cada programa trae su plantilla arduino_secrets.example.h
+arduino_secrets.h
+config.json
+
+# Programas compilados (llevan adentro las claves de arduino_secrets.h)
+build/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Python
+__pycache__/
+*.pyc
+.venv*/
+venv/
+
+# macOS
+.DS_Store

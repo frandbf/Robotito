@@ -1,0 +1,33 @@
+{
+  "host": "robotito-xxxx.local",
+  "ip": "192.168.1.50",
+  "token": "la llave que te da el emparejamiento (robotito-notificaciones.py emparejar)",
+
+  "camara": {
+    "host": "robotito-cam.local",
+    "ip": "192.168.1.51",
+    "clave": "la clave de la cámara (puerto serie al encenderla, o SECRET_CAM_CLAVE)"
+  },
+
+  "vision": {
+    "espejo": false,
+    "invertirY": false,
+    "gananciaX": 1.3,
+    "gananciaY": 1.6,
+    "luzNormal": 30,
+    "luzOscura": 6,
+    "brilloMinimo": 35
+  },
+
+  "comportamientos": {
+    "saludo": true,
+    "timido": true,
+    "sonrisa": true,
+    "animo": true,
+    "pausas": true,
+    "postura": true,
+    "guardian": true,
+    "minutosSentado": 50,
+    "webhookGuardian": ""
+  }
+}

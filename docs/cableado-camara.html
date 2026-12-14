@@ -1,0 +1,346 @@
+<title>Energía de la cámara</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de lectura; el diagrama de las 3 placas a todo el ancho con scroll propio en móvil */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #17201e;
+  --muted: #5b6764;
+  --line: #d5dcda;
+  --nano: #0f7f80;
+  --esp: #1b1f24;
+  --mb: #2a2f35;
+  --pin: #f5d76e;
+  --acc: #0f7f80;
+  --w-5v: #d8432f;
+  --w-gnd: #2b3330;
+  --w-tx: #e07b00;
+  --w-rx: #2a66d9;
+  --w-jump: #1f9d55;
+  --no: #d8432f;
+  --warn-bg: #fff4e0;
+  --warn-fg: #7a4b00;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+    --nano: #139a9b; --acc: #4fd1c5; --w-gnd: #9aa6a3; --esp: #0b0d10; --mb: #0e1114;
+    --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+  --nano: #139a9b; --acc: #4fd1c5; --w-gnd: #9aa6a3; --esp: #0b0d10; --mb: #0e1114;
+  --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--muted); margin-top: 6px; }
+section { display: grid; gap: 12px; min-width: 0; }
+
+.modos { display: flex; flex-wrap: wrap; gap: 8px; }
+.modos button {
+  font: 600 14px var(--font-body); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; cursor: pointer;
+}
+.modos button[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset; color: var(--acc); }
+.modos button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.nota-modo { color: var(--muted); font-size: 14px; }
+
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 640px; height: auto; }
+svg[data-modo="normal"] .prog { display: none; }
+
+/* textos del diagrama */
+.t-fg { fill: var(--fg); }
+.t-muted { fill: var(--muted); }
+.pinlbl { font: 700 11px var(--font-mono); fill: #ffffff; }
+.pinlbl.dim { fill: rgba(255,255,255,.55); }
+.pinlbl.hl { fill: #ffe27a; }
+.boardname { font: 700 15px var(--font-display); fill: #ffffff; letter-spacing: .04em; }
+.small { font: 500 11px var(--font-body); }
+.wlbl { font: 700 12px var(--font-mono); }
+.wire { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px 22px; font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td small { color: var(--muted); display: block; }
+.lbl { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 12px 14px; }
+ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 68ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Energía de la cámara</h1>
+    <p class="lead">Cómo conectar la plaqueta MB102 para alimentar al mismo tiempo el Nano 33 IoT (Robotito) y el ESP32-CAM. El Nano se ve con el USB hacia abajo, como en los otros diagramas, y el ESP32-CAM por el lado de la cámara, con los rótulos de los pines. Las pantallas, los sensores y el zumbador de Robotito no se dibujan porque no cambian.</p>
+    <p class="lead"><strong>Método alternativo.</strong> Si tu cámara viene montada en la plaquita ESP32-CAM-MB (la que trae micro-USB), no necesitas nada de esto: alimenta la cámara y el Nano cada uno con su cable USB desde un cargador de 5 V y 2 A. Esta guía es para el módulo ESP32-CAM solo.</p>
+  </header>
+
+  <section>
+    <div class="modos" role="group" aria-label="Qué conexión mostrar">
+      <button type="button" id="b-normal" aria-pressed="true">Uso normal: solo energía</button>
+      <button type="button" id="b-prog" aria-pressed="false">Primera carga del programa</button>
+    </div>
+    <p class="nota-modo" id="nota-modo">Así queda siempre: 2 cables rojos (5 V) y 2 cables negros (GND) que salen de los pines del centro de la MB102.</p>
+
+    <div class="fig">
+      <svg id="dia" data-modo="normal" viewBox="0 0 1000 730" role="img" aria-label="MB102 5V al VIN del Nano y al 5V del ESP32-CAM; MB102 GND al GND del Nano y al GND del ESP32-CAM. En modo programación: TX1 del Nano a U0R del ESP32-CAM, RX0 del Nano a U0T, y un puente entre IO0 y GND del ESP32-CAM.">
+
+        <!-- ================= MB102 ================= -->
+        <g>
+          <rect x="390" y="40" width="220" height="172" rx="8" fill="var(--mb)"/>
+          <!-- jumpers -->
+          <rect x="402" y="52" width="66" height="20" rx="3" fill="#3a4047"/>
+          <rect x="432" y="54" width="14" height="16" rx="2" fill="#f2c230"/>
+          <text x="435" y="86" text-anchor="middle" class="pinlbl dim" style="font-size:9px">3.3 · OFF · 5V</text>
+          <text x="435" y="99" text-anchor="middle" class="pinlbl hl" style="font-size:10px">en OFF</text>
+          <rect x="532" y="52" width="66" height="20" rx="3" fill="#3a4047"/>
+          <rect x="558" y="54" width="14" height="16" rx="2" fill="#f2c230"/>
+          <text x="565" y="86" text-anchor="middle" class="pinlbl dim" style="font-size:9px">3.3 · OFF · 5V</text>
+          <text x="565" y="99" text-anchor="middle" class="pinlbl hl" style="font-size:10px">en OFF</text>
+          <!-- pines centrales -->
+          <rect x="478" y="70" width="44" height="94" rx="4" fill="#3a4047"/>
+          <g fill="var(--pin)">
+            <rect x="483" y="75" width="10" height="10"/><rect x="507" y="75" width="10" height="10"/>
+            <rect x="483" y="99" width="10" height="10"/><rect x="507" y="99" width="10" height="10"/>
+            <rect x="483" y="123" width="10" height="10"/><rect x="507" y="123" width="10" height="10"/>
+            <rect x="483" y="147" width="10" height="10"/><rect x="507" y="147" width="10" height="10"/>
+          </g>
+          <text x="472" y="120" text-anchor="end" class="pinlbl">GND</text>
+          <text x="527" y="96" class="pinlbl dim">3.3V</text>
+          <text x="527" y="145" class="pinlbl hl">5V</text>
+          <!-- USB, jack, botón -->
+          <rect x="400" y="160" width="50" height="40" rx="3" fill="#aeb5bb"/>
+          <text x="425" y="185" text-anchor="middle" class="pinlbl" style="fill:#2a2f35">USB</text>
+          <rect x="566" y="166" width="36" height="34" rx="4" fill="#111"/>
+          <text x="584" y="187" text-anchor="middle" class="pinlbl" style="font-size:9px">jack</text>
+          <rect x="530" y="178" width="26" height="22" rx="3" fill="#c9ced2"/>
+          <text x="543" y="173" text-anchor="middle" class="pinlbl dim" style="font-size:9px">ON</text>
+          <text x="470" y="204" class="boardname" style="font-size:13px">MB102</text>
+        </g>
+
+        <!-- ================= NANO 33 IoT ================= -->
+        <g>
+          <rect x="110" y="270" width="140" height="380" rx="8" fill="var(--nano)"/>
+          <rect x="152" y="648" width="56" height="28" rx="4" fill="#aeb5bb"/>
+          <text x="180" y="667" text-anchor="middle" class="pinlbl" style="fill:#2a2f35">USB</text>
+          <text transform="translate(186 470) rotate(-90)" text-anchor="middle" class="boardname">NANO 33 IoT</text>
+          <g id="nano-pins"></g>
+        </g>
+
+        <!-- ================= ESP32-CAM ================= -->
+        <g>
+          <rect x="720" y="300" width="160" height="330" rx="10" fill="var(--esp)"/>
+          <rect x="760" y="316" width="80" height="18" rx="2" fill="#e6e6e6"/>
+          <text x="800" y="329" text-anchor="middle" class="pinlbl" style="fill:#333;font-size:9px">cámara</text>
+          <rect x="732" y="312" width="14" height="14" rx="2" fill="#fff3b0"/>
+          <rect x="764" y="572" width="72" height="50" rx="3" fill="#9aa1a8"/>
+          <text x="800" y="602" text-anchor="middle" class="pinlbl" style="fill:#22272b;font-size:10px">microSD</text>
+          <text transform="translate(800 455) rotate(-90)" text-anchor="middle" class="boardname">ESP32-CAM</text>
+          <g id="esp-pins"></g>
+        </g>
+
+        <!-- ================= CABLES DE ENERGÍA ================= -->
+        <!-- 5V -> VIN del Nano (por arriba, sin cruzarse) -->
+        <path class="wire" stroke="var(--w-5v)" d="M512 128 H620 V18 H262 V290 H250"/>
+        <text x="440" y="12" text-anchor="middle" class="wlbl" fill="var(--w-5v)">5V → VIN del Nano</text>
+        <!-- 5V -> 5V del ESP32-CAM -->
+        <path class="wire" stroke="var(--w-5v)" d="M512 152 H962 V564 H880"/>
+        <text x="790" y="145" text-anchor="middle" class="wlbl" fill="var(--w-5v)">5V → 5V del ESP32-CAM</text>
+        <!-- GND -> Nano y ESP32-CAM -->
+        <path class="wire" stroke="var(--w-gnd)" d="M488 152 V250 H282 V314 H250"/>
+        <path class="wire" stroke="var(--w-gnd)" d="M488 250 H940 V532 H880"/>
+        <circle cx="488" cy="250" r="6" fill="var(--w-gnd)"/>
+        <text x="380" y="243" text-anchor="middle" class="wlbl" fill="var(--w-gnd)">GND</text>
+        <text x="820" y="243" text-anchor="middle" class="wlbl" fill="var(--w-gnd)">GND</text>
+
+        <!-- ================= PROHIBIDOS ================= -->
+        <g stroke="var(--no)" stroke-width="3" stroke-linecap="round">
+          <path d="M260 356 l10 10 M270 356 l-10 10"/>
+          <path d="M700 430 l10 10 M710 430 l-10 10"/>
+          <path d="M700 558 l10 10 M710 558 l-10 10"/>
+        </g>
+        <text x="278" y="365" class="small" fill="var(--no)" font-weight="600">5V del Nano: no usar</text>
+        <text x="696" y="418" text-anchor="end" class="small" fill="var(--no)" font-weight="600">VCC: no conectar</text>
+        <text x="696" y="584" text-anchor="end" class="small" fill="var(--no)" font-weight="600">3V3: no conectar</text>
+        <text x="262" y="606" class="small t-muted">3V3 → Robotito, como hoy</text>
+
+        <!-- ================= SOLO PARA PROGRAMAR ================= -->
+        <g class="prog">
+          <!-- TX1 (Nano) -> U0R (ESP) -->
+          <path class="wire" stroke="var(--w-tx)" d="M110 290 H70 V700 H690 V404 H720"/>
+          <!-- RX0 (Nano) <- U0T (ESP) -->
+          <path class="wire" stroke="var(--w-rx)" d="M110 314 H86 V684 H674 V372 H720"/>
+          <text x="380" y="719" text-anchor="middle" class="wlbl" fill="var(--w-tx)">TX1 del Nano → U0R del ESP32-CAM</text>
+          <text x="380" y="676" text-anchor="middle" class="wlbl" fill="var(--w-rx)">RX0 del Nano ← U0T del ESP32-CAM</text>
+          <!-- puente IO0 - GND -->
+          <path class="wire" stroke="var(--w-jump)" d="M720 500 H703 V468 H720"/>
+          <text x="666" y="490" text-anchor="end" class="wlbl" fill="var(--w-jump)">puente IO0–GND</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="legend" aria-label="Colores de los cables">
+      <span><i class="sw" style="background:var(--w-5v)"></i>5 V</span>
+      <span><i class="sw" style="background:var(--w-gnd)"></i>GND (tierra)</span>
+      <span class="prog-l" hidden><i class="sw" style="background:var(--w-tx)"></i>TX → RX</span>
+      <span class="prog-l" hidden><i class="sw" style="background:var(--w-rx)"></i>RX ← TX</span>
+      <span class="prog-l" hidden><i class="sw" style="background:var(--w-jump)"></i>Puente para programar</span>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="tit-tabla">Los 4 cables de energía</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Desde la MB102</th><th>Va a</th><th>Dónde está</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cómo alimentar la MB102</h2>
+    <ul>
+      <li><strong>Por el jack redondo:</strong> un transformador de <strong>7,5 V o 9 V</strong> y al menos 1 A, con el positivo al centro. Evita uno de 12 V: el regulador se calienta y puede apagarse, y eso se vería como un cuelgue.</li>
+      <li><strong>Por el puerto USB de la plaqueta:</strong> un cargador de celular de 2 A y un cable <strong>USB-A macho a USB-A macho</strong>. El puerto de la plaqueta es hembra, así que un cable de celular común no calza.</li>
+      <li>Enciende y apaga todo con el botón blanco de la MB102. Se prende el LED verde.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Antes de encender</h2>
+    <ol>
+      <li><strong>Los dos jumpers amarillos de la MB102, en OFF.</strong> Así ninguna fila de la protoboard queda con 5 V por accidente al lado de la fila de 3,3 V de Robotito.</li>
+      <li><strong>Revisa los rótulos impresos junto a los pines del centro</strong> (GND, 3.3V, 5V) y que coincidan con el dibujo. Con el multímetro, mide unos 5 V entre un pin 5V y un pin GND antes de conectar las placas.</li>
+      <li>En el Nano, el cable rojo va a <span class="lbl">VIN</span>: el pin del extremo del lado de A0 a A7, el más lejos del USB. El pin <span class="lbl">5V</span> está 3 pines más abajo y no sirve.</li>
+      <li>En el ESP32-CAM, los pines <span class="lbl">5V</span> y <span class="lbl">3V3</span> tienen el pad cuadrado. Guíate por eso y por las letras, no por la posición: si das vuelta la placa, los lados se invierten.</li>
+      <li>Nada de 5 V puede tocar la fila de 3,3 V de Robotito, ni los pines <span class="lbl">3V3</span> del Nano o del ESP32-CAM. Entre la MB102 y Robotito solo se comparte el GND.</li>
+    </ol>
+    <p class="warn">Puedes dejar conectado el USB del Mac al Nano al mismo tiempo, para subir programas. Si algo se calienta o huele raro, apaga con el botón de la MB102 y revisa los cables rojos.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  // ---- Pines del Nano (USB abajo): de arriba hacia abajo ----
+  const NANO_IZQ = ["TX1","RX0","RST","GND","D2","D3","D4","D5","D6","D7","D8","D9","D10","D11","D12"];
+  const NANO_DER = ["VIN","GND","RST","5V","A7","A6","A5","A4","A3","A2","A1","A0","AREF","3V3","D13"];
+  // ---- Pines del ESP32-CAM (lado de la cámara): de arriba hacia abajo ----
+  const ESP_IZQ = ["GND","U0T","U0R","VCC","GND","IO0","IO16","3V3"];
+  const ESP_DER = ["IO4","IO2","IO14","IO15","IO13","IO12","GND","5V"];
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("dia");
+
+  function el(tag, attrs, txt) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (txt) e.textContent = txt;
+    return e;
+  }
+
+  // clases de cada etiqueta según el modo
+  function claseNano(lado, nombre) {
+    if (lado === "der" && (nombre === "VIN" || nombre === "GND")) return "pinlbl hl";
+    if (lado === "izq" && (nombre === "TX1" || nombre === "RX0")) return "pinlbl hl prog-hl";
+    return "pinlbl dim";
+  }
+  function claseEsp(nombre, lado, i) {
+    if (lado === "der" && (nombre === "5V" || (nombre === "GND" && i === 6))) return "pinlbl hl";
+    if (lado === "izq" && ["U0T","U0R","IO0"].includes(nombre)) return "pinlbl hl prog-hl";
+    if (lado === "izq" && nombre === "GND" && i === 4) return "pinlbl hl prog-hl";
+    return "pinlbl dim";
+  }
+
+  const gN = document.getElementById("nano-pins");
+  for (let k = 0; k < 15; k++) {
+    const y = 290 + k * 24;
+    gN.appendChild(el("circle", { cx: 110, cy: y, r: 5, fill: "var(--pin)" }));
+    gN.appendChild(el("circle", { cx: 250, cy: y, r: 5, fill: "var(--pin)" }));
+    gN.appendChild(el("text", { x: 122, y: y + 4, class: claseNano("izq", NANO_IZQ[k]) }, NANO_IZQ[k]));
+    gN.appendChild(el("text", { x: 238, y: y + 4, "text-anchor": "end", class: claseNano("der", NANO_DER[k]) }, NANO_DER[k]));
+  }
+
+  const gE = document.getElementById("esp-pins");
+  for (let i = 0; i < 8; i++) {
+    const y = 340 + i * 32;
+    [[720, ESP_IZQ[i], "izq"], [880, ESP_DER[i], "der"]].forEach(([x, n, lado]) => {
+      const cuadrado = n === "3V3" || n === "5V";
+      gE.appendChild(cuadrado
+        ? el("rect", { x: x - 6, y: y - 6, width: 12, height: 12, fill: "var(--pin)" })
+        : el("circle", { cx: x, cy: y, r: 6, fill: "var(--pin)" }));
+      gE.appendChild(el("text", lado === "izq"
+        ? { x: 732, y: y + 4, class: claseEsp(n, lado, i) }
+        : { x: 868, y: y + 4, "text-anchor": "end", class: claseEsp(n, lado, i) }, n));
+    });
+  }
+
+  // ---- Tablas de cada modo ----
+  const FILAS_NORMAL = [
+    ["5V", "var(--w-5v)", "Nano 33 IoT · VIN", "Lado de A0–A7, el último pin, el más lejos del USB"],
+    ["5V", "var(--w-5v)", "ESP32-CAM · 5V", "Pad cuadrado, abajo en la columna de IO4…IO12"],
+    ["GND", "var(--w-gnd)", "Nano 33 IoT · GND", "Lado de A0–A7, justo bajo VIN"],
+    ["GND", "var(--w-gnd)", "ESP32-CAM · GND", "Justo sobre el pad 5V"],
+  ];
+  const FILAS_PROG = [
+    ["TX1 del Nano", "var(--w-tx)", "ESP32-CAM · U0R", "Nano: lado de D2–D12, el último pin (más lejos del USB) · ESP: columna izquierda, 3.º"],
+    ["RX0 del Nano", "var(--w-rx)", "ESP32-CAM · U0T", "Nano: el penúltimo de ese lado · ESP: columna izquierda, 2.º"],
+    ["IO0 del ESP32-CAM", "var(--w-jump)", "GND del ESP32-CAM", "Son vecinos en la columna izquierda (5.º y 6.º). Se quita después de programar"],
+  ];
+  const tbody = document.getElementById("filas");
+  function pintarTabla(prog) {
+    tbody.textContent = "";
+    const filas = prog ? FILAS_NORMAL.concat(FILAS_PROG) : FILAS_NORMAL;
+    filas.forEach(([desde, color, va, donde]) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td class="lbl"><i class="sw" style="background:' + color + ';margin-right:8px;vertical-align:middle"></i>' + desde +
+        '</td><td class="lbl">' + va + '</td><td>' + donde + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---- Cambio de modo ----
+  const bN = document.getElementById("b-normal"), bP = document.getElementById("b-prog");
+  const nota = document.getElementById("nota-modo"), tit = document.getElementById("tit-tabla");
+  function modo(prog) {
+    svg.setAttribute("data-modo", prog ? "prog" : "normal");
+    bN.setAttribute("aria-pressed", String(!prog));
+    bP.setAttribute("aria-pressed", String(prog));
+    document.querySelectorAll(".prog-l").forEach(e => { e.hidden = !prog; });
+    document.querySelectorAll(".prog-hl").forEach(e => e.setAttribute("class", prog ? "pinlbl hl prog-hl" : "pinlbl dim prog-hl"));
+    nota.textContent = prog
+      ? "Solo la primera vez: además de la energía, 2 cables cruzados (TX con RX) y un puente IO0–GND en el ESP32-CAM. Después de cargar el programa, quita estos 3 y presiona RST: desde ahí se actualiza por WiFi."
+      : "Así queda siempre: 2 cables rojos (5 V) y 2 cables negros (GND) que salen de los pines del centro de la MB102.";
+    tit.textContent = prog ? "Cables para la primera carga" : "Los 4 cables de energía";
+    pintarTabla(prog);
+    try { localStorage.setItem("modo-camara", prog ? "prog" : "normal"); } catch (e) {}
+  }
+  bN.addEventListener("click", () => modo(false));
+  bP.addEventListener("click", () => modo(true));
+  let inicial = false;
+  try { inicial = localStorage.getItem("modo-camara") === "prog"; } catch (e) {}
+  modo(inicial);
+})();
+</script>

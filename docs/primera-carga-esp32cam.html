@@ -1,0 +1,291 @@
+<title>Primera carga del ESP32-CAM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna; el diagrama de las 3 placas a todo el ancho (scroll propio en móvil) y los pasos debajo */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #17201e;
+  --muted: #5b6764;
+  --line: #d5dcda;
+  --nano: #0f7f80;
+  --esp: #1b1f24;
+  --mb: #2a2f35;
+  --mac: #c9cfd3;
+  --pin: #f5d76e;
+  --acc: #0f7f80;
+  --w-5v: #d8432f;
+  --w-gnd: #2b3330;
+  --w-tx: #e07b00;
+  --w-rx: #2a66d9;
+  --w-jump: #1f9d55;
+  --w-usb: #8e979c;
+  --no: #d8432f;
+  --warn-bg: #fff4e0;
+  --warn-fg: #7a4b00;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+    --nano: #139a9b; --acc: #4fd1c5; --w-gnd: #9aa6a3; --esp: #0b0d10; --mb: #0e1114; --mac: #46505a;
+    --w-usb: #6d777d; --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+  --nano: #139a9b; --acc: #4fd1c5; --w-gnd: #9aa6a3; --esp: #0b0d10; --mb: #0e1114; --mac: #46505a;
+  --w-usb: #6d777d; --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--muted); margin-top: 6px; }
+section { display: grid; gap: 12px; min-width: 0; }
+
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 640px; height: auto; }
+
+.pinlbl { font: 700 11px var(--font-mono); fill: #ffffff; }
+.pinlbl.dim { fill: rgba(255,255,255,.5); }
+.pinlbl.hl { fill: #ffe27a; }
+.boardname { font: 700 15px var(--font-display); fill: #ffffff; letter-spacing: .04em; }
+.small { font: 500 11px var(--font-body); }
+.t-muted { fill: var(--muted); }
+.t-fg { fill: var(--fg); }
+.wlbl { font: 700 12px var(--font-mono); }
+.wire { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px 22px; font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; flex: none; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td small { color: var(--muted); display: block; }
+.lbl { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+
+.pasos { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: paso; max-width: none; }
+.pasos li {
+  counter-increment: paso; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+}
+.pasos li::before {
+  content: counter(paso); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 14px var(--font-display); background: var(--acc); color: var(--surface);
+}
+.pasos li > div { min-width: 0; display: grid; gap: 2px; }
+.pasos strong { font-family: var(--font-display); font-size: 16px; }
+.quien { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 12px 14px; }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 68ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Primera carga del ESP32-CAM</h1>
+    <p class="lead">Conexión para grabarle el primer programa al ESP32-CAM, usando el Nano 33 IoT como puente con el Mac. Se hace una sola vez: ese programa trae la actualización por WiFi y después no hacen falta estos cables. El Nano se ve con el USB hacia abajo y el ESP32-CAM por el lado de la cámara, donde están impresos los nombres de los pines.</p>
+    <p class="lead"><strong>Método alternativo.</strong> Si tu cámara viene montada en la plaquita ESP32-CAM-MB (la que trae micro-USB), conéctala directo al computador por ese USB y súbele el programa como explica el README: no necesitas el Nano ni estos cables. Esta guía es para el módulo ESP32-CAM solo.</p>
+  </header>
+
+  <section>
+    <div class="fig">
+      <svg viewBox="0 0 1000 800" role="img" aria-label="El Mac se conecta por USB al Nano. La MB102 da 5V y GND al ESP32-CAM. El GND del Nano se une al GND común. TX1 del Nano va a U0R del ESP32-CAM, RX0 del Nano va a U0T, y un puente une IO0 con GND en el ESP32-CAM.">
+
+        <!-- Cable USB al Mac (abajo de todo, los demás cables pasan por encima) -->
+        <path d="M180 676 V742" fill="none" stroke="var(--w-usb)" stroke-width="9" stroke-linecap="round"/>
+        <rect x="110" y="742" width="140" height="46" rx="8" fill="var(--mac)"/>
+        <text x="180" y="770" text-anchor="middle" class="wlbl t-fg" style="font-size:14px">Mac</text>
+        <text x="262" y="768" class="small t-muted">cable USB: alimenta al Nano y lleva el programa</text>
+
+        <!-- ===== MB102 ===== -->
+        <rect x="390" y="40" width="220" height="172" rx="8" fill="var(--mb)"/>
+        <rect x="402" y="52" width="66" height="20" rx="3" fill="#3a4047"/>
+        <rect x="432" y="54" width="14" height="16" rx="2" fill="#f2c230"/>
+        <text x="435" y="86" text-anchor="middle" class="pinlbl dim" style="font-size:9px">3.3 · OFF · 5V</text>
+        <text x="435" y="99" text-anchor="middle" class="pinlbl hl" style="font-size:10px">en OFF</text>
+        <rect x="532" y="52" width="66" height="20" rx="3" fill="#3a4047"/>
+        <rect x="558" y="54" width="14" height="16" rx="2" fill="#f2c230"/>
+        <text x="565" y="86" text-anchor="middle" class="pinlbl dim" style="font-size:9px">3.3 · OFF · 5V</text>
+        <text x="565" y="99" text-anchor="middle" class="pinlbl hl" style="font-size:10px">en OFF</text>
+        <rect x="478" y="70" width="44" height="94" rx="4" fill="#3a4047"/>
+        <g fill="var(--pin)">
+          <rect x="483" y="75" width="10" height="10"/><rect x="507" y="75" width="10" height="10"/>
+          <rect x="483" y="99" width="10" height="10"/><rect x="507" y="99" width="10" height="10"/>
+          <rect x="483" y="123" width="10" height="10"/><rect x="507" y="123" width="10" height="10"/>
+          <rect x="483" y="147" width="10" height="10"/><rect x="507" y="147" width="10" height="10"/>
+        </g>
+        <text x="472" y="120" text-anchor="end" class="pinlbl">GND</text>
+        <text x="527" y="96" class="pinlbl dim">3.3V</text>
+        <text x="527" y="135" class="pinlbl hl">5V</text>
+        <rect x="400" y="160" width="50" height="40" rx="3" fill="#aeb5bb"/>
+        <text x="425" y="185" text-anchor="middle" class="pinlbl" style="fill:#2a2f35">USB</text>
+        <rect x="566" y="166" width="36" height="34" rx="4" fill="#111"/>
+        <text x="584" y="187" text-anchor="middle" class="pinlbl" style="font-size:9px">jack</text>
+        <rect x="530" y="178" width="26" height="22" rx="3" fill="#c9ced2"/>
+        <text x="543" y="173" text-anchor="middle" class="pinlbl dim" style="font-size:9px">ON</text>
+        <text x="470" y="204" class="boardname" style="font-size:13px">MB102</text>
+        <text x="500" y="30" text-anchor="middle" class="small t-muted">alimentación: transformador 7,5–9 V al jack, o cargador USB</text>
+
+        <!-- ===== NANO 33 IoT ===== -->
+        <rect x="110" y="270" width="140" height="380" rx="8" fill="var(--nano)"/>
+        <rect x="152" y="648" width="56" height="28" rx="4" fill="#aeb5bb"/>
+        <text x="180" y="667" text-anchor="middle" class="pinlbl" style="fill:#2a2f35">USB</text>
+        <text transform="translate(186 470) rotate(-90)" text-anchor="middle" class="boardname">NANO 33 IoT</text>
+        <g id="nano-pins"></g>
+
+        <!-- ===== ESP32-CAM ===== -->
+        <rect x="720" y="300" width="160" height="330" rx="10" fill="var(--esp)"/>
+        <rect x="760" y="316" width="80" height="18" rx="2" fill="#e6e6e6"/>
+        <text x="800" y="329" text-anchor="middle" class="pinlbl" style="fill:#333;font-size:9px">cámara</text>
+        <rect x="732" y="312" width="14" height="14" rx="2" fill="#fff3b0"/>
+        <rect x="764" y="572" width="72" height="50" rx="3" fill="#9aa1a8"/>
+        <text x="800" y="602" text-anchor="middle" class="pinlbl" style="fill:#22272b;font-size:10px">microSD</text>
+        <text transform="translate(800 455) rotate(-90)" text-anchor="middle" class="boardname">ESP32-CAM</text>
+        <g id="esp-pins"></g>
+        <!-- botón RST (por el otro lado de la placa) -->
+        <circle cx="858" cy="612" r="10" fill="none" stroke="#ffe27a" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="892" y="616" class="wlbl t-fg">RST</text>
+        <text x="892" y="632" class="small t-muted">botón, por detrás</text>
+
+        <!-- ===== CABLES ===== -->
+        <!-- 5V: MB102 -> ESP32-CAM -->
+        <path class="wire" stroke="var(--w-5v)" d="M512 152 H962 V564 H880"/>
+        <text x="790" y="145" text-anchor="middle" class="wlbl" fill="var(--w-5v)">5V → 5V del ESP32-CAM</text>
+        <!-- GND: MB102 -> ESP32-CAM y GND común con el Nano -->
+        <path class="wire" stroke="var(--w-gnd)" d="M488 152 V250 H940 V532 H880"/>
+        <path class="wire" stroke="var(--w-gnd)" d="M488 250 H282 V314 H250"/>
+        <circle cx="488" cy="250" r="6" fill="var(--w-gnd)"/>
+        <text x="380" y="243" text-anchor="middle" class="wlbl" fill="var(--w-gnd)">GND común</text>
+        <text x="820" y="243" text-anchor="middle" class="wlbl" fill="var(--w-gnd)">GND</text>
+        <!-- TX1 -> U0R y RX0 <- U0T (cruzados) -->
+        <path class="wire" stroke="var(--w-tx)" d="M110 290 H70 V706 H690 V404 H720"/>
+        <path class="wire" stroke="var(--w-rx)" d="M110 314 H86 V690 H674 V372 H720"/>
+        <text x="470" y="724" text-anchor="middle" class="wlbl" fill="var(--w-tx)">TX1 del Nano → U0R del ESP32-CAM</text>
+        <text x="470" y="682" text-anchor="middle" class="wlbl" fill="var(--w-rx)">RX0 del Nano ← U0T del ESP32-CAM</text>
+        <!-- puente IO0 - GND -->
+        <path class="wire" stroke="var(--w-jump)" d="M720 500 H703 V468 H720"/>
+        <text x="666" y="490" text-anchor="end" class="wlbl" fill="var(--w-jump)">puente IO0–GND</text>
+
+        <!-- ===== NO CONECTAR ===== -->
+        <g stroke="var(--no)" stroke-width="3" stroke-linecap="round">
+          <path d="M260 284 l10 10 M270 284 l-10 10"/>
+          <path d="M260 356 l10 10 M270 356 l-10 10"/>
+          <path d="M700 430 l10 10 M710 430 l-10 10"/>
+          <path d="M700 558 l10 10 M710 558 l-10 10"/>
+        </g>
+        <text x="296" y="294" class="small" fill="var(--no)" font-weight="600">VIN: nada en esta etapa</text>
+        <text x="278" y="365" class="small" fill="var(--no)" font-weight="600">5V del Nano: no usar</text>
+        <text x="696" y="418" text-anchor="end" class="small" fill="var(--no)" font-weight="600">VCC: no conectar</text>
+        <text x="696" y="584" text-anchor="end" class="small" fill="var(--no)" font-weight="600">3V3: no conectar</text>
+      </svg>
+    </div>
+
+    <div class="legend" aria-label="Colores de los cables">
+      <span><i class="sw" style="background:var(--w-5v)"></i>5 V</span>
+      <span><i class="sw" style="background:var(--w-gnd)"></i>GND (tierra)</span>
+      <span><i class="sw" style="background:var(--w-tx)"></i>TX → RX</span>
+      <span><i class="sw" style="background:var(--w-rx)"></i>RX ← TX</span>
+      <span><i class="sw" style="background:var(--w-jump)"></i>Puente para programar</span>
+      <span><i class="sw" style="background:var(--w-usb)"></i>Cable USB</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Los cables, uno por uno</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Cable</th><th>Desde</th><th>Hasta</th><th>Dónde encontrar los pines</th></tr></thead>
+        <tbody>
+          <tr><td><i class="sw" style="background:var(--w-5v)"></i></td><td class="lbl">MB102 · 5V</td><td class="lbl">ESP32-CAM · 5V</td><td>MB102: pines del centro, rótulo 5V. ESP: pad cuadrado, abajo en la columna de IO4…IO12</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-gnd)"></i></td><td class="lbl">MB102 · GND</td><td class="lbl">ESP32-CAM · GND</td><td>ESP: justo sobre el pad 5V</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-gnd)"></i></td><td class="lbl">MB102 · GND</td><td class="lbl">Nano · GND</td><td>Nano: lado de A0–A7, 2.º pin desde el extremo lejano al USB (justo bajo VIN). Sin este cable no se entienden</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-tx)"></i></td><td class="lbl">Nano · TX1</td><td class="lbl">ESP32-CAM · U0R</td><td>Nano: lado de D2–D12, el último pin (el más lejos del USB). ESP: columna izquierda, 3.º desde arriba</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-rx)"></i></td><td class="lbl">Nano · RX0</td><td class="lbl">ESP32-CAM · U0T</td><td>Nano: el penúltimo de ese mismo lado. ESP: columna izquierda, 2.º desde arriba</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-jump)"></i></td><td class="lbl">ESP32-CAM · IO0</td><td class="lbl">ESP32-CAM · GND</td><td>Son vecinos en la columna izquierda: GND (5.º) e IO0 (6.º). Un cable cortito entre los dos</td></tr>
+          <tr><td><i class="sw" style="background:var(--w-usb)"></i></td><td class="lbl">Mac</td><td class="lbl">Nano · USB</td><td>El mismo cable de siempre</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="warn">TX va con RX y RX con TX: los cables se cruzan a propósito. Si van "derecho" (TX con U0T), la carga falla con un error de conexión, sin dañar nada.</p>
+  </section>
+
+  <section>
+    <h2>Pasos, en orden</h2>
+    <ol class="pasos">
+      <li><div><span class="quien">Tú</span><strong>Apaga la MB102 y conecta los cables</strong><span>Con el botón blanco en OFF, conecta los 6 cables de la tabla. Revisa que los dos jumpers amarillos de la MB102 queden en OFF.</span></div></li>
+      <li><div><span class="quien">Tú</span><strong>Mide antes de encender el ESP32-CAM</strong><span>Enciende la MB102 sin el ESP32-CAM conectado y mide con el multímetro unos 5 V entre los pines 5V y GND del centro. Apágala y conecta el ESP32-CAM.</span></div></li>
+      <li><div><span class="quien">Claude</span><strong>Programa puente en el Nano</strong><span>Con el Nano conectado al Mac, le subo un programa corto que reenvía el USB a los pines TX1/RX0. Mientras dura, Robotito queda apagado.</span></div></li>
+      <li><div><span class="quien">Tú</span><strong>Enciende la MB102 y presiona RST del ESP32-CAM</strong><span>El botón RST está por el otro lado de la placa (el del chip), abajo. Con el puente IO0–GND puesto, al presionarlo el ESP32-CAM queda esperando el programa.</span></div></li>
+      <li><div><span class="quien">Claude</span><strong>Carga del programa del ESP32-CAM</strong><span>Lo subo desde el Mac a través del Nano. Tarda uno o dos minutos.</span></div></li>
+      <li><div><span class="quien">Tú</span><strong>Quita el puente IO0–GND y presiona RST otra vez</strong><span>Ahora el ESP32-CAM arranca con su programa y se conecta a tu WiFi.</span></div></li>
+      <li><div><span class="quien">Claude</span><strong>Robotito de vuelta en el Nano</strong><span>Le vuelvo a subir el programa de Robotito. Después quitas los cables TX/RX y conectas todo como en el diagrama de uso normal. Desde aquí, los cambios al ESP32-CAM se suben por WiFi.</span></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Cuidados</h2>
+    <ul>
+      <li>Ningún cable de 5 V puede tocar la fila de 3,3 V de Robotito, ni los pines 3V3 del Nano o del ESP32-CAM.</li>
+      <li>En esta etapa el VIN del Nano queda libre: el Nano se alimenta por el USB del Mac.</li>
+      <li>Antes de conectar, confirma la cinta de la cámara puesta en su conector, con los contactos dorados hacia la placa.</li>
+      <li>Si el Mac no encuentra el ESP32-CAM, lo más común es: TX/RX al revés, falta el GND común, o se presionó RST sin el puente IO0–GND puesto.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, txt) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (txt) e.textContent = txt;
+    return e;
+  }
+  // Nano con el USB abajo: nombres de arriba hacia abajo
+  const NANO_IZQ = ["TX1","RX0","RST","GND","D2","D3","D4","D5","D6","D7","D8","D9","D10","D11","D12"];
+  const NANO_DER = ["VIN","GND","RST","5V","A7","A6","A5","A4","A3","A2","A1","A0","AREF","3V3","D13"];
+  const USADOS_NANO = { izq: ["TX1","RX0"], der: ["GND"] };
+  const gN = document.getElementById("nano-pins");
+  for (let k = 0; k < 15; k++) {
+    const y = 290 + k * 24;
+    gN.appendChild(el("circle", { cx: 110, cy: y, r: 5, fill: "var(--pin)" }));
+    gN.appendChild(el("circle", { cx: 250, cy: y, r: 5, fill: "var(--pin)" }));
+    const hlI = USADOS_NANO.izq.includes(NANO_IZQ[k]);
+    const hlD = k === 1;  // el GND que está bajo VIN
+    gN.appendChild(el("text", { x: 122, y: y + 4, class: "pinlbl " + (hlI ? "hl" : "dim") }, NANO_IZQ[k]));
+    gN.appendChild(el("text", { x: 238, y: y + 4, "text-anchor": "end", class: "pinlbl " + (hlD ? "hl" : "dim") }, NANO_DER[k]));
+  }
+  // ESP32-CAM por el lado de la cámara
+  const ESP_IZQ = ["GND","U0T","U0R","VCC","GND","IO0","IO16","3V3"];
+  const ESP_DER = ["IO4","IO2","IO14","IO15","IO13","IO12","GND","5V"];
+  const HL_IZQ = [false, true, true, false, true, true, false, false];
+  const HL_DER = [false, false, false, false, false, false, true, true];
+  const gE = document.getElementById("esp-pins");
+  for (let i = 0; i < 8; i++) {
+    const y = 340 + i * 32;
+    [[720, ESP_IZQ[i], HL_IZQ[i], 732, "start"], [880, ESP_DER[i], HL_DER[i], 868, "end"]].forEach(([x, n, hl, tx, anchor]) => {
+      const cuadrado = n === "3V3" || n === "5V";
+      gE.appendChild(cuadrado
+        ? el("rect", { x: x - 6, y: y - 6, width: 12, height: 12, fill: "var(--pin)" })
+        : el("circle", { cx: x, cy: y, r: 6, fill: "var(--pin)" }));
+      gE.appendChild(el("text", { x: tx, y: y + 4, "text-anchor": anchor, class: "pinlbl " + (hl ? "hl" : "dim") }, n));
+    });
+  }
+})();
+</script>

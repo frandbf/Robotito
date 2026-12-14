@@ -1,0 +1,52 @@
+ROBOTITO MECHA COMPACTO - Carcasa para impresión 3D
+==============================================================
+
+Medidas totales armado: 110 x 90 x 45 mm (cabeza) + base de 80 x 56 x 16 mm.
+Alto total: 106 mm. Unidades de los archivos STL: milímetros.
+
+PIEZAS (12 en total, 10 archivos)
+---------------------------------
+Archivo                              Cant.  Color     Medidas (mm)       Volumen
+01_cuerpo.stl                        1    Gris      110 x 90 x 42       68,6 cm3
+02_tapa_trasera.stl                  1    Gris      110 x 90 x 22,5     27,7 cm3
+10_base_cuello.stl                   1    Naranjo    80 x 56 x 16       39,4 cm3
+03_visor_marco.stl                   1    Naranjo   102 x 28 x 3         2,4 cm3
+06_boca_marco.stl                    1    Naranjo    51 x 41 x 3         2,3 cm3
+05_ceja_x2.stl                       2    Naranjo    24 x 4 x 3          0,3 cm3 c/u
+07_oreja_x2.stl                      2    Naranjo   Ø30 x 9,4            2,7 cm3 c/u
+08_antena_base.stl                   1    Naranjo   Ø16 x 4              0,7 cm3
+09_antena_bola.stl                   1    Rojo      Ø9 x 8,4             0,4 cm3
+04_visor_panel.stl                   1    Negro      94 x 20 x 1,2       1,5 cm3
+
+Volumen sólido total: ~149 cm3. Peso estimado impreso: 120-135 g de PLA.
+Las piezas con "x2" en el nombre se imprimen DOS veces.
+
+PARÁMETROS SUGERIDOS
+--------------------
+- Material: PLA (o PETG si va a estar al sol).
+- Capa: 0,2 mm. Boquilla 0,4 mm.
+- Paredes: 3 perímetros. Relleno: 15-20 %.
+- Sin soportes: todas las piezas están pensadas para imprimirse planas.
+- Cuerpo: con la cara del frente (la de las ventanas) apoyada en la cama,
+  abierto hacia arriba. Tiempo aproximado: 4-5 h.
+- Tapa trasera: cara exterior abajo; los postes y la columna quedan hacia arriba.
+- Base/cuello: el pie abajo.
+- Orejas: con la rejilla apoyada en la cama.
+- Antena (bola): tiene base plana; apoyarla sobre ella.
+- Cama mínima: 120 x 120 mm.
+
+IMPORTANTE: los agujeros interiores son para tornillos M2 y M2.5
+autorroscantes (pilotos de 1,6 y 2,2 mm). No escalar los archivos.
+
+Si el servicio cobra por color, alternativa en un solo color: todo en gris
+y pintar después los detalles.
+
+TORNILLERÍA (no incluida en la impresión)
+-----------------------------------------
+- 8 tornillos M2 x 5 (pantallas de los ojos, 4 por ojo).
+- 4 tornillos M2 x 5 (placa perforada del Nano a la tapa).
+- 4 tornillos M2 x 6 (pantalla TFT de la boca).
+- 4 tornillos M2.5 x 10 (cuello, desde adentro del cuerpo).
+- 4 tornillos autorroscantes M2.5 x 10 (tapa trasera).
+- Varilla de 2 mm x 30 mm (antena).
+- Cinta de espuma de 1-2 mm (punta de la columna que apoya la cámara).

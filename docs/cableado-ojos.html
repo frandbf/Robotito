@@ -1,0 +1,255 @@
+<title>Cableado Robotito</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de lectura; el diagrama ocupa el ancho completo con scroll propio en móvil */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #17201e;
+  --muted: #5b6764;
+  --line: #d5dcda;
+  --nano: #0f7f80;
+  --pcb: #1c2230;
+  --screen: #05080c;
+  --eye: #8fe3ff;
+  --bb: #eeece6;
+  --w-vcc: #d8432f;
+  --w-gnd: #2b3330;
+  --w-scl: #e07b00;
+  --w-sda: #2a66d9;
+  --warn-bg: #fff4e0;
+  --warn-fg: #7a4b00;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+    --nano: #139a9b; --pcb: #232b3c; --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+  --nano: #139a9b; --pcb: #232b3c; --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 65ch; }
+.lead { color: var(--muted); margin-top: 6px; }
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 560px; max-width: 760px; margin: 0 auto; height: auto; }
+section { display: grid; gap: 12px; }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tables > div { min-width: 0; display: grid; gap: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td small { color: var(--muted); display: block; }
+.lbl { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.sw { display: inline-block; width: 18px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 8px; }
+code { font-family: var(--font-mono); font-size: 13px; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 12px 14px; }
+ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 65ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Cableado de Robotito</h1>
+    <p class="lead">Nano 33 IoT con el USB hacia abajo, como en tu protoboard. Cada ojo tiene sus propios cables de datos, así que no hay que soldar nada: el izquierdo va a los pines del lado izquierdo (D6 y D5) y el derecho a los del lado derecho (A4 y A5).</p>
+  </header>
+
+  <div class="fig" role="img" aria-label="Ojo izquierdo: SDA a D6, SCK a D5, GND al GND del lado izquierdo, VDD a 3V3. Ojo derecho: SDA a A4, SCK a A5, GND al GND del lado derecho, VDD a 3V3.">
+    <svg viewBox="0 0 760 930" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, Menlo, monospace">
+      <!-- Protoboard -->
+      <rect x="196" y="290" width="368" height="490" rx="10" fill="var(--bb)" stroke="#cfccc3"/>
+      <g fill="#8d918f">
+        <rect x="218" y="326" width="8" height="8" rx="1.5"/><rect x="246" y="326" width="8" height="8" rx="1.5"/><rect x="274" y="326" width="8" height="8" rx="1.5"/><rect x="478" y="326" width="8" height="8" rx="1.5"/><rect x="506" y="326" width="8" height="8" rx="1.5"/><rect x="534" y="326" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="354" width="8" height="8" rx="1.5"/><rect x="246" y="354" width="8" height="8" rx="1.5"/><rect x="274" y="354" width="8" height="8" rx="1.5"/><rect x="478" y="354" width="8" height="8" rx="1.5"/><rect x="506" y="354" width="8" height="8" rx="1.5"/><rect x="534" y="354" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="382" width="8" height="8" rx="1.5"/><rect x="246" y="382" width="8" height="8" rx="1.5"/><rect x="274" y="382" width="8" height="8" rx="1.5"/><rect x="478" y="382" width="8" height="8" rx="1.5"/><rect x="506" y="382" width="8" height="8" rx="1.5"/><rect x="534" y="382" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="410" width="8" height="8" rx="1.5"/><rect x="246" y="410" width="8" height="8" rx="1.5"/><rect x="274" y="410" width="8" height="8" rx="1.5"/><rect x="478" y="410" width="8" height="8" rx="1.5"/><rect x="506" y="410" width="8" height="8" rx="1.5"/><rect x="534" y="410" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="438" width="8" height="8" rx="1.5"/><rect x="246" y="438" width="8" height="8" rx="1.5"/><rect x="274" y="438" width="8" height="8" rx="1.5"/><rect x="478" y="438" width="8" height="8" rx="1.5"/><rect x="506" y="438" width="8" height="8" rx="1.5"/><rect x="534" y="438" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="466" width="8" height="8" rx="1.5"/><rect x="246" y="466" width="8" height="8" rx="1.5"/><rect x="274" y="466" width="8" height="8" rx="1.5"/><rect x="478" y="466" width="8" height="8" rx="1.5"/><rect x="506" y="466" width="8" height="8" rx="1.5"/><rect x="534" y="466" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="494" width="8" height="8" rx="1.5"/><rect x="246" y="494" width="8" height="8" rx="1.5"/><rect x="274" y="494" width="8" height="8" rx="1.5"/><rect x="478" y="494" width="8" height="8" rx="1.5"/><rect x="506" y="494" width="8" height="8" rx="1.5"/><rect x="534" y="494" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="522" width="8" height="8" rx="1.5"/><rect x="246" y="522" width="8" height="8" rx="1.5"/><rect x="274" y="522" width="8" height="8" rx="1.5"/><rect x="478" y="522" width="8" height="8" rx="1.5"/><rect x="506" y="522" width="8" height="8" rx="1.5"/><rect x="534" y="522" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="550" width="8" height="8" rx="1.5"/><rect x="246" y="550" width="8" height="8" rx="1.5"/><rect x="274" y="550" width="8" height="8" rx="1.5"/><rect x="478" y="550" width="8" height="8" rx="1.5"/><rect x="506" y="550" width="8" height="8" rx="1.5"/><rect x="534" y="550" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="578" width="8" height="8" rx="1.5"/><rect x="246" y="578" width="8" height="8" rx="1.5"/><rect x="274" y="578" width="8" height="8" rx="1.5"/><rect x="478" y="578" width="8" height="8" rx="1.5"/><rect x="506" y="578" width="8" height="8" rx="1.5"/><rect x="534" y="578" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="606" width="8" height="8" rx="1.5"/><rect x="246" y="606" width="8" height="8" rx="1.5"/><rect x="274" y="606" width="8" height="8" rx="1.5"/><rect x="478" y="606" width="8" height="8" rx="1.5"/><rect x="506" y="606" width="8" height="8" rx="1.5"/><rect x="534" y="606" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="634" width="8" height="8" rx="1.5"/><rect x="246" y="634" width="8" height="8" rx="1.5"/><rect x="274" y="634" width="8" height="8" rx="1.5"/><rect x="478" y="634" width="8" height="8" rx="1.5"/><rect x="506" y="634" width="8" height="8" rx="1.5"/><rect x="534" y="634" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="662" width="8" height="8" rx="1.5"/><rect x="246" y="662" width="8" height="8" rx="1.5"/><rect x="274" y="662" width="8" height="8" rx="1.5"/><rect x="478" y="662" width="8" height="8" rx="1.5"/><rect x="506" y="662" width="8" height="8" rx="1.5"/><rect x="534" y="662" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="690" width="8" height="8" rx="1.5"/><rect x="246" y="690" width="8" height="8" rx="1.5"/><rect x="274" y="690" width="8" height="8" rx="1.5"/><rect x="478" y="690" width="8" height="8" rx="1.5"/><rect x="506" y="690" width="8" height="8" rx="1.5"/><rect x="534" y="690" width="8" height="8" rx="1.5"/>
+        <rect x="218" y="718" width="8" height="8" rx="1.5"/><rect x="246" y="718" width="8" height="8" rx="1.5"/><rect x="274" y="718" width="8" height="8" rx="1.5"/><rect x="478" y="718" width="8" height="8" rx="1.5"/><rect x="506" y="718" width="8" height="8" rx="1.5"/><rect x="534" y="718" width="8" height="8" rx="1.5"/>
+      </g>
+
+      <!-- Nano 33 IoT (USB abajo) -->
+      <rect x="300" y="312" width="160" height="430" rx="10" fill="var(--nano)"/>
+      <rect x="352" y="736" width="56" height="40" rx="5" fill="#9aa3a8"/>
+      <text x="416" y="762" fill="var(--muted)" font-size="11">USB</text>
+      <text x="380" y="527" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle" transform="rotate(-90 380 527)" font-family="Space Grotesk, Arial, sans-serif">NANO 33 IoT</text>
+      <g fill="#cfd8d6">
+        <circle cx="318" cy="330" r="5"/><circle cx="318" cy="358" r="5"/><circle cx="318" cy="386" r="5"/><circle cx="318" cy="442" r="5"/><circle cx="318" cy="470" r="5"/><circle cx="318" cy="498" r="5"/><circle cx="318" cy="582" r="5"/><circle cx="318" cy="610" r="5"/><circle cx="318" cy="638" r="5"/><circle cx="318" cy="666" r="5"/><circle cx="318" cy="694" r="5"/><circle cx="318" cy="722" r="5"/>
+        <circle cx="442" cy="330" r="5"/><circle cx="442" cy="386" r="5"/><circle cx="442" cy="414" r="5"/><circle cx="442" cy="442" r="5"/><circle cx="442" cy="470" r="5"/><circle cx="442" cy="554" r="5"/><circle cx="442" cy="582" r="5"/><circle cx="442" cy="610" r="5"/><circle cx="442" cy="638" r="5"/><circle cx="442" cy="666" r="5"/><circle cx="442" cy="722" r="5"/>
+      </g>
+      <g fill="#f5d76e">
+        <circle cx="318" cy="414" r="6"/><circle cx="318" cy="526" r="6"/><circle cx="318" cy="554" r="6"/>
+        <circle cx="442" cy="358" r="6"/><circle cx="442" cy="498" r="6"/><circle cx="442" cy="526" r="6"/><circle cx="442" cy="694" r="6"/>
+      </g>
+      <g font-size="10" fill="#d5eeee">
+        <text x="330" y="334">TX1</text><text x="330" y="362">RX0</text><text x="330" y="390">RST</text><text x="330" y="446">D2</text><text x="330" y="474">D3</text><text x="330" y="502">D4</text><text x="330" y="586">D7</text><text x="330" y="614">D8</text><text x="330" y="642">D9</text><text x="330" y="670">D10</text><text x="330" y="698">D11</text><text x="330" y="726">D12</text>
+      </g>
+      <g font-size="10" fill="#d5eeee" text-anchor="end">
+        <text x="430" y="334">VIN</text><text x="430" y="390">RST</text><text x="430" y="418">5V</text><text x="430" y="446">A7</text><text x="430" y="474">A6</text><text x="430" y="558">A3</text><text x="430" y="586">A2</text><text x="430" y="614">A1</text><text x="430" y="642">A0</text><text x="430" y="670">AREF</text><text x="430" y="726">D13</text>
+      </g>
+      <g font-size="12" font-weight="700" fill="#ffffff">
+        <text x="330" y="418">GND</text><text x="330" y="530">D5</text><text x="330" y="558">D6</text>
+      </g>
+      <g font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">
+        <text x="430" y="362">GND</text><text x="430" y="502">A5</text><text x="430" y="530">A4</text><text x="430" y="698">3V3</text>
+      </g>
+
+      <!-- Pantallas (giradas: pines hacia abajo) -->
+      <text x="150" y="20" fill="var(--fg)" font-size="13" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif">OJO IZQUIERDO</text>
+      <rect x="20" y="30" width="260" height="190" rx="10" fill="var(--pcb)"/>
+      <rect x="40" y="46" width="220" height="118" rx="4" fill="var(--screen)"/>
+      <rect x="105" y="74" width="90" height="62" rx="15" fill="var(--eye)"/>
+      <g font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
+        <text x="90" y="190">SDA</text><text x="130" y="190">SCK</text><text x="170" y="190">VDD</text><text x="210" y="190">GND</text>
+      </g>
+
+      <text x="610" y="20" fill="var(--fg)" font-size="13" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif">OJO DERECHO</text>
+      <rect x="480" y="30" width="260" height="190" rx="10" fill="var(--pcb)"/>
+      <rect x="500" y="46" width="220" height="118" rx="4" fill="var(--screen)"/>
+      <rect x="565" y="74" width="90" height="62" rx="15" fill="var(--eye)"/>
+      <g font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
+        <text x="550" y="190">SDA</text><text x="590" y="190">SCK</text><text x="630" y="190">VDD</text><text x="670" y="190">GND</text>
+      </g>
+
+      <!-- Cables: halo + color -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--surface)" stroke-width="10">
+        <path d="M90 206 V554 H222"/>
+        <path d="M130 206 V526 H222"/>
+        <path d="M210 206 V414 H222"/>
+        <path d="M170 206 V252 H470 V694 H482"/>
+        <path d="M670 206 V358 H538"/>
+        <path d="M550 206 V526 H538"/>
+        <path d="M590 206 V498 H538"/>
+        <path d="M630 206 V694 H538"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+        <path d="M90 206 V554 H222" stroke="var(--w-sda)"/>
+        <path d="M130 206 V526 H222" stroke="var(--w-scl)"/>
+        <path d="M210 206 V414 H222" stroke="var(--w-gnd)"/>
+        <path d="M170 206 V252 H470 V694 H482" stroke="var(--w-vcc)"/>
+        <path d="M670 206 V358 H538" stroke="var(--w-gnd)"/>
+        <path d="M550 206 V526 H538" stroke="var(--w-sda)"/>
+        <path d="M590 206 V498 H538" stroke="var(--w-scl)"/>
+        <path d="M630 206 V694 H538" stroke="var(--w-vcc)"/>
+      </g>
+      <g fill="#c9ced6">
+        <circle cx="90" cy="206" r="6"/><circle cx="130" cy="206" r="6"/><circle cx="170" cy="206" r="6"/><circle cx="210" cy="206" r="6"/>
+        <circle cx="550" cy="206" r="6"/><circle cx="590" cy="206" r="6"/><circle cx="630" cy="206" r="6"/><circle cx="670" cy="206" r="6"/>
+      </g>
+      <g>
+        <circle cx="222" cy="554" r="5" fill="var(--w-sda)"/><circle cx="222" cy="526" r="5" fill="var(--w-scl)"/><circle cx="222" cy="414" r="5" fill="var(--w-gnd)"/>
+        <circle cx="482" cy="694" r="5" fill="var(--w-vcc)"/><circle cx="510" cy="694" r="5" fill="var(--w-vcc)"/>
+        <circle cx="538" cy="358" r="5" fill="var(--w-gnd)"/><circle cx="538" cy="526" r="5" fill="var(--w-sda)"/><circle cx="538" cy="498" r="5" fill="var(--w-scl)"/>
+        <circle cx="538" cy="694" r="5" fill="var(--w-vcc)"/>
+      </g>
+
+      <!-- Zumbador activo en D2 -->
+      <circle cx="318" cy="442" r="6" fill="#f5d76e"/>
+      <text x="330" y="446" fill="#ffffff" font-size="12" font-weight="700">D2</text>
+      <rect x="150" y="815" width="190" height="100" rx="8" fill="#1f3f7a"/>
+      <circle cx="290" cy="872" r="28" fill="#111418"/>
+      <circle cx="290" cy="872" r="6" fill="#2b2f36"/>
+      <text x="166" y="880" fill="#ffffff" font-size="12" font-weight="700" font-family="Space Grotesk, Arial, sans-serif">ZUMBADOR</text>
+      <text x="166" y="898" fill="#c9d6ee" font-size="10">activo</text>
+      <g font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">
+        <text x="250" y="846">GND</text><text x="278" y="846" fill="#f5d76e">S</text><text x="306" y="846">VCC</text>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--surface)" stroke-width="10">
+        <path d="M250 826 V414"/>
+        <path d="M278 826 V442"/>
+        <path d="M306 826 V800 H510 V694"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+        <path d="M250 826 V414" stroke="var(--w-gnd)"/>
+        <path d="M278 826 V442" stroke="#8a4fd8"/>
+        <path d="M306 826 V800 H510 V694" stroke="var(--w-vcc)"/>
+      </g>
+      <g fill="#c9ced6"><circle cx="250" cy="826" r="6"/><circle cx="278" cy="826" r="6"/><circle cx="306" cy="826" r="6"/></g>
+      <circle cx="250" cy="414" r="5" fill="var(--w-gnd)"/><circle cx="278" cy="442" r="5" fill="#8a4fd8"/><circle cx="510" cy="694" r="5" fill="var(--w-vcc)"/>
+    </svg>
+  </div>
+
+  <section>
+    <h2>Conexiones</h2>
+    <p>El cable se pincha en un agujero libre de la <strong>misma fila</strong> que el pin del Nano. Para encontrar cada pin, cuenta desde el extremo del USB hacia arriba.</p>
+    <div class="tables">
+      <div>
+        <h3>Ojo izquierdo</h3>
+        <table>
+          <thead><tr><th>Pantalla</th><th>Nano</th></tr></thead>
+          <tbody>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-gnd)"></span>GND</td><td><span class="lbl">GND</span><small>lado izquierdo, 12.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-vcc)"></span>VDD</td><td><span class="lbl">3V3</span><small>lado derecho, 2.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-scl)"></span>SCK</td><td><span class="lbl">D5</span><small>lado izquierdo, 8.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-sda)"></span>SDA</td><td><span class="lbl">D6</span><small>lado izquierdo, 7.º desde el USB</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Ojo derecho</h3>
+        <table>
+          <thead><tr><th>Pantalla</th><th>Nano</th></tr></thead>
+          <tbody>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-gnd)"></span>GND</td><td><span class="lbl">GND</span><small>lado derecho, 14.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-vcc)"></span>VDD</td><td><span class="lbl">3V3</span><small>lado derecho, 2.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-scl)"></span>SCK</td><td><span class="lbl">A5</span><small>lado derecho, 9.º desde el USB</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-sda)"></span>SDA</td><td><span class="lbl">A4</span><small>lado derecho, 8.º desde el USB</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Zumbador</h2>
+    <p>Módulo de zumbador activo de 3 pines. Los rótulos cambian según el fabricante: <code>S</code>, <code>I/O</code> o <code>SIG</code> es la señal, <code>VCC</code> o <code>+</code> es la alimentación y <code>GND</code> o <code>−</code> es tierra. Guíate por lo que dice impreso en tu módulo, no por el orden del dibujo.</p>
+    <div class="tables">
+      <div>
+        <table>
+          <thead><tr><th>Zumbador</th><th>Nano</th></tr></thead>
+          <tbody>
+            <tr><td class="lbl"><span class="sw" style="background:#8a4fd8"></span>S / I/O</td><td><span class="lbl">D2</span><small>lado izquierdo, 11.º desde el USB (justo bajo GND)</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-vcc)"></span>VCC / +</td><td><span class="lbl">3V3</span><small>misma fila que los VDD de las pantallas, otro agujero</small></td></tr>
+            <tr><td class="lbl"><span class="sw" style="background:var(--w-gnd)"></span>GND / −</td><td><span class="lbl">GND</span><small>lado izquierdo, 12.º desde el USB (otro agujero de esa fila)</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="warn">Si al encender el zumbador suena sin parar, tu módulo se activa con señal baja: avísale a Claude o cambia <code>BUZZER_ACTIVO_EN_BAJO</code> a <code>1</code> en <code>Sonido.h</code>. Si suena muy despacio, puede que sea de 5 V: el Nano 33 IoT entrega 3,3 V.</p>
+  </section>
+
+  <section>
+    <h2>Antes de enchufar el USB</h2>
+    <ul>
+      <li><strong>Ya no hace falta apilar conectores.</strong> Cada pantalla lleva sus 4 cables directo a la protoboard. Los dos VDD van a la misma fila de 3V3, en dos agujeros distintos.</li>
+      <li><strong>Los dos pines GND del Nano están unidos por dentro</strong>, así que da lo mismo cuál uses. En el dibujo cada ojo usa el de su lado para que no se crucen cables.</li>
+      <li><strong>Ningún cable naranjo ni azul va de una pantalla a la otra.</strong> Los datos de cada ojo van solo a sus dos pines.</li>
+      <li><strong>Tampoco hay que mover la resistencia R3:</strong> las dos pantallas siguen en 0x3C, cada una en su propio bus.</li>
+    </ul>
+    <p class="warn">En tus pantallas el orden de los pines es <strong>GND, VDD, SCK, SDA</strong>. Revisa en cada una que el cable negro llegue a GND y el rojo a VDD: si quedan invertidos, la pantalla se puede dañar. Ubica siempre los pines del Nano por lo que dice impreso en la placa.</p>
+  </section>
+</div>

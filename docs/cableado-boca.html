@@ -1,0 +1,308 @@
+<title>Boca de Robotito</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de lectura; diagrama y vista previa a todo el ancho, con scroll propio en móvil */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #17201e;
+  --muted: #5b6764;
+  --line: #d5dcda;
+  --nano: #0f7f80;
+  --tft: #1d4f9e;
+  --pin: #f5d76e;
+  --acc: #0f7f80;
+  --w-vcc: #d8432f;
+  --w-gnd: #2b3330;
+  --w-scl: #e07b00;
+  --w-sda: #2a66d9;
+  --w-cs: #8a4fd6;
+  --w-dc: #1f9d55;
+  --w-rst: #a8741a;
+  --w-bl: #d6449b;
+  --warn-bg: #fff4e0;
+  --warn-fg: #7a4b00;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+    --nano: #139a9b; --tft: #2a5fb3; --acc: #4fd1c5; --w-gnd: #8d9996;
+    --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514; --surface: #182020; --fg: #e6eceb; --muted: #9aa8a5; --line: #2b3635;
+  --nano: #139a9b; --tft: #2a5fb3; --acc: #4fd1c5; --w-gnd: #8d9996;
+  --warn-bg: #2e2412; --warn-fg: #f2c46d; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; }
+p { margin: 0; max-width: 65ch; }
+.lead { color: var(--muted); margin-top: 6px; }
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 560px; max-width: 780px; margin: 0 auto; height: auto; }
+section { display: grid; gap: 12px; min-width: 0; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td small { color: var(--muted); display: block; }
+.lbl { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.sw { display: inline-block; width: 18px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 8px; }
+code { font-family: var(--font-mono); font-size: 13px; }
+pre { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 12px 14px; }
+ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 65ch; }
+.preview { display: grid; gap: 12px; justify-items: center; padding: 16px; }
+.preview canvas { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; border-radius: 10px; background: #000; box-shadow: 0 0 0 10px #10141a, 0 0 0 11px var(--line); margin: 12px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chips button { font: 500 13px var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chips button[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset; }
+.chips button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Boca de Robotito</h1>
+    <p class="lead">Pantalla TFT de 2,0" (GMT020-02, controlador ST7789, 240×320) conectada por SPI al Nano 33 IoT. El Nano se ve con el USB hacia abajo, igual que en el diagrama de los ojos. Los cables de los ojos y del zumbador no cambian.</p>
+  </header>
+
+  <div class="warn"><strong>Ojo con los nombres:</strong> en esta pantalla, <code>SDA</code> y <code>SCL</code> son de <strong>SPI</strong>, no de I2C. Van a <code>D11</code> y <code>D13</code>, <strong>no</strong> a A4/A5 como los ojos.</div>
+
+  <div class="fig" role="img" aria-label="Pantalla BL a D4, CS a D10, DC a D7, RST a D8, SDA a D11, SCL a D13, VCC a 3V3, GND a GND.">
+    <svg viewBox="0 0 760 610" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, Menlo, monospace">
+      <!-- Pantalla TFT, vista trasera, girada con los pines a la derecha -->
+      <text x="170" y="186" fill="var(--fg)" font-size="13" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif">PANTALLA 2,0" (vista de atrás)</text>
+      <rect x="30" y="200" width="290" height="250" rx="8" fill="var(--tft)"/>
+      <circle cx="46" cy="216" r="7" fill="none" stroke="#c9d6ee" stroke-width="2"/>
+      <circle cx="46" cy="434" r="7" fill="none" stroke="#c9d6ee" stroke-width="2"/>
+      <circle cx="304" cy="216" r="7" fill="none" stroke="#c9d6ee" stroke-width="2"/>
+      <circle cx="304" cy="434" r="7" fill="none" stroke="#c9d6ee" stroke-width="2"/>
+      <text x="130" y="318" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif">2.0TFTSPI</text>
+      <text x="130" y="340" fill="#c9d6ee" font-size="11" text-anchor="middle">GMT020-02-8P</text>
+      <rect x="290" y="216" width="22" height="220" rx="3" fill="#15181d"/>
+      <g fill="var(--pin)">
+        <circle cx="301" cy="228" r="5"/><circle cx="301" cy="254" r="5"/><circle cx="301" cy="280" r="5"/><circle cx="301" cy="306" r="5"/>
+        <circle cx="301" cy="332" r="5"/><circle cx="301" cy="358" r="5"/><circle cx="301" cy="384" r="5"/><circle cx="301" cy="410" r="5"/>
+      </g>
+      <g font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">
+        <text x="280" y="232">BL</text><text x="280" y="258">CS</text><text x="280" y="284">DC</text><text x="280" y="310">RST</text>
+        <text x="280" y="336">SDA</text><text x="280" y="362">SCL</text><text x="280" y="388">VCC</text><text x="280" y="414">GND</text>
+      </g>
+
+      <!-- Nano 33 IoT (USB abajo) -->
+      <text x="510" y="44" fill="var(--fg)" font-size="13" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif">NANO 33 IoT</text>
+      <rect x="430" y="60" width="160" height="430" rx="10" fill="var(--nano)"/>
+      <rect x="482" y="484" width="56" height="40" rx="5" fill="#9aa3a8"/>
+      <text x="546" y="510" fill="var(--muted)" font-size="11">USB</text>
+      <g fill="#cfd8d6">
+        <circle cx="448" cy="80" r="5"/><circle cx="448" cy="108" r="5"/><circle cx="448" cy="136" r="5"/><circle cx="448" cy="192" r="5"/><circle cx="448" cy="220" r="5"/><circle cx="448" cy="276" r="5"/><circle cx="448" cy="304" r="5"/><circle cx="448" cy="388" r="5"/><circle cx="448" cy="472" r="5"/>
+        <circle cx="572" cy="80" r="5"/><circle cx="572" cy="108" r="5"/><circle cx="572" cy="136" r="5"/><circle cx="572" cy="164" r="5"/><circle cx="572" cy="192" r="5"/><circle cx="572" cy="220" r="5"/><circle cx="572" cy="248" r="5"/><circle cx="572" cy="276" r="5"/><circle cx="572" cy="304" r="5"/><circle cx="572" cy="332" r="5"/><circle cx="572" cy="360" r="5"/><circle cx="572" cy="388" r="5"/><circle cx="572" cy="416" r="5"/>
+      </g>
+      <g fill="var(--pin)">
+        <circle cx="448" cy="164" r="6"/><circle cx="448" cy="248" r="6"/><circle cx="448" cy="332" r="6"/><circle cx="448" cy="360" r="6"/><circle cx="448" cy="416" r="6"/><circle cx="448" cy="444" r="6"/>
+        <circle cx="572" cy="444" r="6"/><circle cx="572" cy="472" r="6"/>
+      </g>
+      <g font-size="10" fill="#d5eeee">
+        <text x="460" y="84">TX1</text><text x="460" y="112">RX0</text><text x="460" y="140">RST</text>
+        <text x="460" y="196">D2 · zumbador</text><text x="460" y="224">D3</text>
+        <text x="460" y="280">D5 · ojo</text><text x="460" y="308">D6 · ojo</text><text x="460" y="392">D9</text><text x="460" y="476">D12</text>
+      </g>
+      <g font-size="10" fill="#d5eeee" text-anchor="end">
+        <text x="560" y="84">VIN</text><text x="560" y="112">GND</text><text x="560" y="140">RST</text><text x="560" y="168">5V</text>
+        <text x="560" y="196">A7</text><text x="560" y="224">A6</text><text x="560" y="252">ojo · A5</text><text x="560" y="280">ojo · A4</text>
+        <text x="560" y="308">A3</text><text x="560" y="336">A2</text><text x="560" y="364">A1</text><text x="560" y="392">A0</text><text x="560" y="420">AREF</text>
+      </g>
+      <g font-size="12" font-weight="700" fill="#ffffff">
+        <text x="460" y="168">GND</text><text x="460" y="252">D4</text><text x="460" y="336">D7</text><text x="460" y="364">D8</text><text x="460" y="420">D10</text><text x="460" y="448">D11</text>
+      </g>
+      <g font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">
+        <text x="560" y="448">3V3</text><text x="560" y="476">D13</text>
+      </g>
+
+      <!-- Cables: halo + color -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--surface)" stroke-width="10">
+        <path d="M301 228 C376 228 372 248 448 248"/>
+        <path d="M301 254 C380 254 368 416 448 416"/>
+        <path d="M301 280 C380 280 368 332 448 332"/>
+        <path d="M301 306 C380 306 368 360 448 360"/>
+        <path d="M301 332 C380 332 368 444 448 444"/>
+        <path d="M301 410 C392 410 356 164 448 164"/>
+        <path d="M301 358 C360 358 352 552 420 552 L620 552 Q636 552 636 536 L636 488 Q636 472 620 472 L572 472"/>
+        <path d="M301 384 C352 384 344 572 412 572 L644 572 Q660 572 660 556 L660 460 Q660 444 644 444 L572 444"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+        <path stroke="var(--w-bl)" d="M301 228 C376 228 372 248 448 248"/>
+        <path stroke="var(--w-cs)" d="M301 254 C380 254 368 416 448 416"/>
+        <path stroke="var(--w-dc)" d="M301 280 C380 280 368 332 448 332"/>
+        <path stroke="var(--w-rst)" d="M301 306 C380 306 368 360 448 360"/>
+        <path stroke="var(--w-sda)" d="M301 332 C380 332 368 444 448 444"/>
+        <path stroke="var(--w-gnd)" d="M301 410 C392 410 356 164 448 164"/>
+        <path stroke="var(--w-scl)" d="M301 358 C360 358 352 552 420 552 L620 552 Q636 552 636 536 L636 488 Q636 472 620 472 L572 472"/>
+        <path stroke="var(--w-vcc)" d="M301 384 C352 384 344 572 412 572 L644 572 Q660 572 660 556 L660 460 Q660 444 644 444 L572 444"/>
+      </g>
+      <text x="380" y="600" fill="var(--muted)" font-size="11" text-anchor="middle">SCL y VCC pasan por debajo del USB hacia el otro lado del Nano</text>
+    </svg>
+  </div>
+
+  <section>
+    <h2>Conexiones</h2>
+    <p>Las posiciones se cuentan desde el extremo del USB. <code>3V3</code> y <code>GND</code> ya los usan los ojos: toma estos dos de las líneas <strong>+</strong> y <strong>−</strong> de la protoboard.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Pantalla</th><th>Nano 33 IoT</th><th>Para qué sirve</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-gnd)"></span>GND</td><td class="lbl">GND<small>cualquier GND (o la línea − de la protoboard)</small></td><td>Tierra</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-vcc)"></span>VCC</td><td class="lbl">3V3<small>lado de A0–A7, 2.º pin desde el USB</small></td><td>Alimentación. La pantalla trae su propio regulador; con 3,3 V funciona bien</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-scl)"></span>SCL</td><td class="lbl">D13<small>lado de A0–A7, 1.er pin desde el USB</small></td><td>Reloj SPI (SCK)</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-sda)"></span>SDA</td><td class="lbl">D11<small>lado de D2–D12, 2.º pin desde el USB</small></td><td>Datos SPI (MOSI)</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-rst)"></span>RST</td><td class="lbl">D8<small>lado de D2–D12, 5.º pin</small></td><td>Reinicio de la pantalla</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-dc)"></span>DC</td><td class="lbl">D7<small>lado de D2–D12, 6.º pin</small></td><td>Indica si lo que llega es una orden o un dato</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-cs)"></span>CS</td><td class="lbl">D10<small>lado de D2–D12, 3.er pin</small></td><td>Selecciona la pantalla</td></tr>
+          <tr><td class="lbl"><span class="sw" style="background:var(--w-bl)"></span>BL</td><td class="lbl">D4<small>lado de D2–D12, 9.º pin</small></td><td>Luz de fondo con brillo regulable. Se atenúa sola cuando Robotito duerme</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong>D3 no sirve para BL:</strong> usa el mismo temporizador que el zumbador de D2 y le quitaría el control de volumen. Por eso va en D4.</li>
+      <li><strong>El LED naranja del Nano parpadeará un poco.</strong> Está en D13, que ahora es el reloj de la pantalla. Es normal y no molesta, porque SPI empuja la señal con fuerza (con I2C sí molestaba).</li>
+      <li><strong>D12 queda reservado.</strong> Es la entrada de datos de SPI; la pantalla no la usa, pero no conectes otra cosa ahí.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cómo se verá</h2>
+    <p>La boca es una matriz de 30×12 "LEDs" que sigue la expresión de los ojos y se abre al ritmo del zumbador, así parece que habla. Debajo van los mensajes y 4 métricas. Toca una expresión para verla.</p>
+    <div class="fig preview">
+      <canvas id="pantalla" width="640" height="480" aria-label="Vista previa de la pantalla de la boca"></canvas>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Software</h2>
+    <ol>
+      <li>En el Arduino IDE, <em>Gestor de librerías</em> → instala <strong>Adafruit ST7735 and ST7789 Library</strong> (acepta instalar sus dependencias).</li>
+      <li>Sube <code>robotito/robotito.ino</code> como siempre. La boca está en <code>Boca.h</code>.</li>
+    </ol>
+    <p>Si algo se ve raro, cambia el ajuste en <code>Boca.h</code>:</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Síntoma</th><th>Arreglo</th></tr></thead>
+        <tbody>
+          <tr><td>Pantalla blanca, sin imagen</td><td>Revisa CS, DC, RST, SDA y SCL. La luz de fondo enciende aunque los datos no lleguen</td></tr>
+          <tr><td>Colores invertidos (fondo blanco)</td><td><code>BOCA_INVERTIR_COLORES 1</code></td></tr>
+          <tr><td>Se ve de cabeza</td><td><code>BOCA_ROTACION 3</code></td></tr>
+          <tr><td>Rayas o basura</td><td><code>BOCA_SPI_HZ 12000000</code> (o acorta los cables)</td></tr>
+          <tr><td>Totalmente negra</td><td>Revisa el cable BL. Si se apaga al subir el brillo: <code>BOCA_BL_INVERTIDO 1</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Controlarla por WiFi</h2>
+    <p>Además de los botones nuevos en <code>http://robotito.local</code>:</p>
+<pre><code>curl "http://robotito.local/m?t=Reunion%20en%205%20min"     # mensaje 10 s (ms=0: fijo)
+curl "http://robotito.local/decir?t=Hola%20Fran"            # lo muestra y lo "dice"
+curl "http://robotito.local/dato?k=2&amp;n=CPU&amp;v=37%25"         # métrica propia en la casilla 2
+curl "http://robotito.local/dato?k=2"                       # vuelve la métrica normal
+curl "http://robotito.local/brillo?v=60"                    # brillo 0–100</code></pre>
+    <p>Las 4 casillas muestran por defecto: señal WiFi, cuadros por segundo de los ojos, tiempo encendido y avisos recibidos. Los avisos del Mac (email, Slack…) también aparecen escritos abajo.</p>
+  </section>
+</div>
+
+<script>
+// Misma lógica que Boca.h (forma sin animación), para la vista previa
+const E = [
+  ["esperando", [9,6,1,0,1,0,0,0,0,0], [80,220,255], "Listo para ayudarte"],
+  ["pensando", [5,6.5,-.5,-.6,1,0,0,0,0,5], [120,160,255], "Mmm... dejame pensar"],
+  ["durmiendo", [4,6.5,0,0,1,.3,.3,0,0,0], [60,90,200], "Zzz..."],
+  ["feliz", [12,5,3,0,1,0,1.2,0,0,0], [90,255,160], "Que buen dia!"],
+  ["triste", [9,7.5,-2.5,0,1,0,0,0,0,0], [90,140,255], "Snif..."],
+  ["enojado", [10,6.5,0,0,5,0,0,0,0,0], [255,60,40], "Grrr!"],
+  ["sorprendido", [4,6,0,0,0,3.5,3.5,0,0,0], [255,220,60], "Wow!"],
+  ["confundido", [10,6,0,.8,1,0,0,.9,2,0], [255,150,40], "Eh? No entiendo"],
+  ["cansado", [8,7,-.4,0,1,0,0,0,0,0], [160,130,220], "Que sueno..."],
+  ["guino", [9,6,1.5,-1.6,1,0,.4,0,0,0], [80,220,255], "Ya sabes ;)"],
+  ["enamorado", [10,5,3,0,1,0,1.5,0,0,0], [255,90,170], "♥ ♥ ♥"],
+  ["mareado", [12,6,0,0,1,0,0,1.3,2.5,0], [170,255,60], "Todo da vueltas..."],
+  ["risa", [12,4,2.5,0,1,0,4,0,0,0], [255,230,80], "Ja ja ja ja!"],
+];
+const cv = document.getElementById("pantalla"), ctx = cv.getContext("2d");
+const COLS = 30, FILAS = 12, X0 = 11, Y0 = 14, PASO = 10, LADO = 8;
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+function dibujar(i) {
+  const [nombre, f, color, frase] = E[i];
+  const [ancho, cy, curva, incl, grosor, aSup, aInf, onda, ondaK, desp] = f;
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 320, 240);
+  const top = [], bot = [], hay = [];
+  for (let c = 0; c < COLS; c++) {
+    const x = (c + .5 - COLS / 2 - desp) / ancho;
+    hay[c] = Math.abs(x) <= 1;
+    if (!hay[c]) continue;
+    const e = Math.sqrt(1 - x * x);
+    const yc = cy - curva * x * x + incl * x + onda * Math.sin(ondaK * Math.PI * x);
+    top[c] = yc - grosor / 2 - aSup * e; bot[c] = yc + grosor / 2 + aInf * e;
+    if (bot[c] - top[c] < 1) { const m = (top[c] + bot[c]) / 2; top[c] = m - .5; bot[c] = m + .5; }
+  }
+  const osc = color.map(v => v >> 2);
+  for (let c = 0; c < COLS; c++) {
+    let t = top[c], b = bot[c];
+    if (hay[c]) for (const v of [c - 1, c + 1]) if (hay[v]) { t = Math.min(t, (top[c] + top[v]) / 2); b = Math.max(b, (bot[c] + bot[v]) / 2); }
+    const abierta = hay[c] && bot[c] - top[c] > 3.2;
+    for (let r = 0; r < FILAS; r++) {
+      let col = [22, 26, 30];
+      if (hay[c] && Math.min(r + 1, b) - Math.max(r, t) > .4) {
+        col = (abierta && r >= top[c] + 1 && r + 1 <= bot[c] - 1) ? osc : color;
+        if (nombre === "enojado" && bot[c] - top[c] > 2.5) {
+          const mitad = Math.floor((top[c] + bot[c]) / 2);
+          const borde = r < top[c] + .6 || r + 1 > bot[c] - .6;
+          if (!borde && (c % 3 === 1 || r === mitad)) col = osc;
+        }
+      }
+      ctx.fillStyle = rgb(col); ctx.fillRect(X0 + c * PASO, Y0 + r * PASO, LADO, LADO);
+    }
+  }
+  ctx.fillStyle = "#282e32"; ctx.fillRect(0, 140, 320, 1); ctx.fillRect(0, 190, 320, 1);
+  for (let k = 1; k < 4; k++) ctx.fillRect(k * 80, 194, 1, 42);
+  ctx.textBaseline = "top"; ctx.textAlign = "center";
+  ctx.font = "8px 'JetBrains Mono', monospace"; ctx.fillStyle = "#788287";
+  ctx.fillText("robotito.local  192.168.1.50", 160, 3);
+  ctx.font = "bold 16px 'JetBrains Mono', monospace"; ctx.fillStyle = rgb(color);
+  ctx.fillText(frase, 160, 158);
+  const datos = [["WIFI", "-54dB"], ["FPS OJOS", "32"], ["ENCENDIDO", "01:27"], ["AVISOS", "3"]];
+  ctx.textAlign = "left";
+  datos.forEach(([n, v], k) => {
+    ctx.font = "8px 'JetBrains Mono', monospace"; ctx.fillStyle = "#788287"; ctx.fillText(n, k * 80 + 4, 198);
+    ctx.font = "bold 16px 'JetBrains Mono', monospace"; ctx.fillStyle = "#fff"; ctx.fillText(v, k * 80 + 4, 214);
+  });
+  document.querySelectorAll("#chips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+const chips = document.getElementById("chips");
+E.forEach(([n], i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = n; b.onclick = () => dibujar(i);
+  chips.appendChild(b);
+});
+dibujar(3);
+if (document.fonts) document.fonts.ready.then(() => {
+  const i = [...chips.children].findIndex(b => b.getAttribute("aria-pressed") === "true");
+  dibujar(i < 0 ? 3 : i);
+});
+</script>
