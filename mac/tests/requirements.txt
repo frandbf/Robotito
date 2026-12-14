@@ -1,0 +1,2 @@
+# Solo para correr las pruebas de mac/ (pytest mac/tests). Los servicios no necesitan nada extra.
+pytest==9.2.0
