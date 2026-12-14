@@ -42,6 +42,7 @@
 #include "Historial.h"
 #include "Peticion.h"
 #include "Alerta.h"
+#include "Logica.h"
 #include "Ojos.h"
 #include "pagina_web.h"
 #include "pagina_config.h"
