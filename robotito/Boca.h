@@ -15,6 +15,10 @@
 // no hay búfer: cada cuadro solo se repintan los "LEDs" que cambiaron (pocos ms).
 #pragma once
 
+#ifndef PI_F
+#define PI_F 3.14159265f  // PI de Arduino es double (ver Ojos.h)
+#endif
+
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -519,7 +523,7 @@ private:
       case CANSADO: {                                                      // bostezo cada 7 s
         float c = fmodf(t, 7.0f);
         if (c > 4.5f && c < 6.5f) {
-          float s = sinf((c - 4.5f) / 2.0f * PI);
+          float s = sinf((c - 4.5f) / 2.0f * PI_F);
           f.aSup += 2.5f * s; f.aInf += 2.5f * s; f.ancho -= 3.0f * s; f.curva += 0.4f * s;
         }
       } break;
@@ -532,7 +536,7 @@ private:
       default: break;
     }
     _fase += dt * velOnda;
-    if (_fase > 2 * PI) _fase -= 2 * PI;
+    if (_fase > 2 * PI_F) _fase -= 2 * PI_F;
   }
 
   void dibujarBoca(const FormaBoca &f, uint16_t color) {
@@ -544,7 +548,7 @@ private:
       hay[c] = f.ancho > 0.3f && fabsf(x) <= 1.0f;
       if (!hay[c]) continue;
       float e = sqrtf(1.0f - x * x);
-      float yc = f.cy - f.curva * x * x + f.incl * x + f.onda * sinf(f.ondaK * PI * x + _fase);
+      float yc = f.cy - f.curva * x * x + f.incl * x + f.onda * sinf(f.ondaK * PI_F * x + _fase);
       top[c] = yc - f.grosor / 2 - f.aSup * e;
       bot[c] = yc + f.grosor / 2 + f.aInf * e;
       if (bot[c] - top[c] < 1.0f) { float m = (top[c] + bot[c]) / 2; top[c] = m - 0.5f; bot[c] = m + 0.5f; }
@@ -687,18 +691,18 @@ private:
   }
   // Zigzag (zig) o línea ondulada
   void onda(float x, float y, float w, float n, float a, float ph, bool zig, float th = 2.4f) {
-    float xl = x - w / 2, h = th / 2, k = n * 2 * PI;
+    float xl = x - w / 2, h = th / 2, k = n * 2 * PI_F;
     for (int c = (int)floorf(xl); c <= (int)ceilf(xl + w); c++) {
       float f = (c + 0.5f - xl) / w;
       if (f < 0 || f > 1) continue;
       float u = f * k + ph, v, dv;
-      if (zig) { v = (2 / PI) * asinf(sinf(u)); dv = cosf(u) >= 0 ? 2 / PI : -2 / PI; }
+      if (zig) { v = (2 / PI_F) * asinf(sinf(u)); dv = cosf(u) >= 0 ? 2 / PI_F : -2 / PI_F; }
       else { v = sinf(u); dv = cosf(u); }
       float yy = y + v * a, s = a * dv * k / w, hh = min(h * sqrtf(1 + s * s), 3.0f * h);
       ponCol(c, yy - hh, yy + hh, D_BLANCO);
     }
-    ponDisco(xl, y + a * (zig ? (2 / PI) * asinf(sinf(ph)) : sinf(ph)), h, D_BLANCO);
-    ponDisco(xl + w, y + a * (zig ? (2 / PI) * asinf(sinf(k + ph)) : sinf(k + ph)), h, D_BLANCO);
+    ponDisco(xl, y + a * (zig ? (2 / PI_F) * asinf(sinf(ph)) : sinf(ph)), h, D_BLANCO);
+    ponDisco(xl + w, y + a * (zig ? (2 / PI_F) * asinf(sinf(k + ph)) : sinf(k + ph)), h, D_BLANCO);
   }
   // "o"
   void bocaO(float x, float y, float rx, float ry, bool lengua) {
@@ -733,14 +737,14 @@ private:
         float q = fmodf(t, 4), sh = q < 0.5f ? sinf(t * 55) * 1.5f * (1 - q / 0.5f) : 0;
         o.x = 40 + sh; o.y = 20; o.w = 26; o.top = -14; o.bot = -2 + tk * 6; o.tongue = 0.6f; boca(o); break;
       }
-      case SORPRENDIDO: { float q = fmodf(t, 3), pop = q < 0.25f ? sinf(q / 0.25f * PI) : 0; bocaO(40, 16, 5 + pop * 1.5f, 6 + pop * 2 + tk * 2, true); break; }
+      case SORPRENDIDO: { float q = fmodf(t, 3), pop = q < 0.25f ? sinf(q / 0.25f * PI_F) : 0; bocaO(40, 16, 5 + pop * 1.5f, 6 + pop * 2 + tk * 2, true); break; }
       case CONFUNDIDO: onda(40, 16, 46, 5, 3 + tk * 2, t * 4, true); break;
       case CANSADO: {
-        float l = fmodf(te, 5), y = l < 1.6f ? sinf(l / 1.6f * PI) : 0;
+        float l = fmodf(te, 5), y = l < 1.6f ? sinf(l / 1.6f * PI_F) : 0;
         o.w = 20 + y * 6; o.y = 20 - y * 2; o.top = -12 - y * 8; o.bot = y * 2 + tk * 3; o.tongue = 0.7f; boca(o); break;
       }
       case GUINO: o.x = 41; o.y = 14; o.w = 26; o.lt = -1; o.rt = -4; o.top = 8; o.bot = 8 + tk * 10; o.dimple = 1; boca(o); break;
-      case ENAMORADO: { float b = powf(fabsf(sinf(t * 4.5f)), 6); o.w = 34 + b * 3; o.y = 9; o.top = 2; o.bot = 24 + b * 2 + tk * 3; o.tongue = 0.6f; boca(o); break; }
+      case ENAMORADO: { float b = potencia6(fabsf(sinf(t * 4.5f))); o.w = 34 + b * 3; o.y = 9; o.top = 2; o.bot = 24 + b * 2 + tk * 3; o.tongue = 0.6f; boca(o); break; }
       case MAREADO: { float q = sinf(t * 2.2f); o.x = 40 + q * 5; o.y = 17; o.w = 22; o.lt = q * 3; o.rt = -q * 3; o.top = -3; o.bot = 10 + tk * 4; o.tongue = 0.6f; boca(o); break; }
       case RISA: {
         static const float G[5] = {-0.55f, -0.25f, 0.08f, 0.2f, 0.5f};
@@ -760,7 +764,7 @@ private:
           }
         break;
       }
-      case ABURRIDO: { float l = fmodf(te, 6), sus = l < 1.2f ? sinf(l / 1.2f * PI) : 0; o.x = 42; o.y = 17; o.w = 20; o.rt = -1; o.top = -0.5f; o.bot = -0.5f + sus * 6 + tk * 6; boca(o); break; }
+      case ABURRIDO: { float l = fmodf(te, 6), sus = l < 1.2f ? sinf(l / 1.2f * PI_F) : 0; o.x = 42; o.y = 17; o.w = 20; o.rt = -1; o.top = -0.5f; o.bot = -0.5f + sus * 6 + tk * 6; boca(o); break; }
       case CONCENTRADO: {
         float x = 45 + sinf(t * 6);
         for (int c = (int)floorf(x - 2.6f); c <= (int)ceilf(x + 2.6f); c++) {   // puntita de la lengua
@@ -865,7 +869,7 @@ private:
     } else if (a == AVISO_CLAUDE) {             // chispa de rayos
       const int RAYOS = 10;
       for (int i = 0; i < RAYOS; i++) {
-        float ang = i * 2 * PI / RAYOS - PI / 2;
+        float ang = i * 2 * PI_F / RAYOS - PI_F / 2;
         float largo = i % 2 ? 36.0f : 50.0f;
         float ca = cosf(ang), sa = sinf(ang);
         int x0 = cx + (int)(ca * 19), y0 = cy + (int)(sa * 19);

@@ -208,6 +208,12 @@ Contra quien intente adivinar el código: cada uno admite 5 intentos, y tras 10 
 aviso en la boca. Cada bloqueo siguiente dura el doble, hasta 4 horas; un emparejamiento correcto
 vuelve a la normalidad.
 
+Pestaña **Control**, tarjeta **Probar mensajes**: manda una alerta (como Make o MQTT: estado,
+origen, título, subtítulo y duración), un aviso (como el Mac: ícono, app y texto), un chiste o una
+reacción (expresión y texto, dicho o solo mostrado), con los mismos límites de letras que Robotito.
+Muestra la respuesta de Robotito (por ejemplo "Ocupado" o "Falta mensaje"); *Quitar* cierra lo que
+esté en pantalla y *Copiar para Make* copia el JSON exacto de la alerta para pegarlo en el módulo HTTP.
+
 Pestaña **Ajustes**:
 - **Modo noche** (por defecto 22:00–08:00): pantallas tenues y sin sonido. Usa la hora de
   internet y la zona horaria del navegador o del Mac.
@@ -221,11 +227,20 @@ Pestaña **Ajustes**:
 1. En Arduino IDE: *Sketch → Exportar binario compilado* (genera `robotito.ino.bin` en `build/`).
    Con arduino-cli: `arduino-cli compile -b arduino:samd:nano_33_iot --output-dir robotito/build robotito`.
 2. En su página: *Ajustes → Actualizar programa* → elige el `.bin`.
-3. Tarda ~1 min en subir y ~40 s en instalarse; luego vuelve solo con la versión nueva. Los
+3. Tarda ~25 s en subir y ~40 s en instalarse; luego vuelve solo con la versión nueva. Los
    ajustes, el WiFi y los equipos emparejados se conservan.
 
 Robotito revisa que el archivo sea un programa suyo y que haya quedado bien guardado antes de
-instalarlo. Si algo sale muy mal y no vuelve: conéctalo por USB, pulsa reset **dos veces rápido**
+instalarlo. Si falla, `GET /ota/ultima` dice por qué.
+
+**Límite de tamaño.** El programa nuevo se guarda primero en la memoria del módulo WiFi, que
+tiene **unos 191 KB libres** (`GET /almacen?medir=1` lo mide). Si el `.bin` es más grande no
+cabe: Robotito lo detecta y no lo instala, pero hay que subirlo por USB. Hoy pesa ~182 KB.
+Para que siga cabiendo:
+- las páginas web van comprimidas (ver *Páginas web* más abajo);
+- no uses `double`, `atof`, `String(float)` ni `print(float, …)`: arrastran ~10 KB de librería.
+  Para decimales hay `decimal()` y `aNumero()` en `Web.ino`, y `matematica.cpp` reemplaza
+  `logf`, `expf` y `powf` por versiones en `float`. Usa `PI_F` en vez de `PI` (que es `double`). Si algo sale muy mal y no vuelve: conéctalo por USB, pulsa reset **dos veces rápido**
 (el LED naranjo empieza a latir) y súbelo desde el Arduino IDE.
 
 ### API (para controlarlo desde otro programa)
@@ -269,6 +284,8 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /diag` · `GET /i2c` | Diagnóstico: último reinicio/cuelgue y pantallas detectadas en cada bus |
 | `GET /historial[?borrar=1]` | Últimos 20 reinicios: causa, paso donde se trabó, hora, tiempo encendido, memoria mínima, WiFi |
 | `POST /ota` | Actualización: el `.bin` en el cuerpo |
+| `GET /almacen` | Archivos en la memoria del módulo WiFi. `?medir=1` mide el espacio libre (~25 s); `?limpiar=1` borra los que quedaron de pruebas (nunca los ajustes ni el historial) |
+| `GET /ota/ultima` | Cómo terminó la última actualización por WiFi: `motivo` (`ok`, `se corto la conexion`, `20 s sin datos`…), bytes recibidos, segundos y la escritura más lenta del módulo WiFi. `POST /ota?b=127` cambia el tamaño de cada escritura (127, 255, 511 o 1023, el normal) |
 | `GET /wifi/cambiar` · `/olvidar` · `/reiniciar` | Modo configuración · desautorizar equipos · reiniciar |
 
 ### Avisos desde el Mac (email, Slack, mensajes)
@@ -567,7 +584,10 @@ Para que `robotito-claude.py` funcione si cambias el script: cópialo de nuevo a
   caídas, inclinación) y la "voz" del zumbador (un ritmo por expresión).
 - `Reacciones.ino`: reacciones al clima y a la señal WiFi. `Vision.ino`: los paquetes UDP de la
   visión del Mac y `/reaccion`. `Mqtt.ino`: alertas por MQTT.
-- `pagina_web.h` / `pagina_config.h`: la página de control y la de configuración del WiFi.
+- `web/control.html` / `web/config.html`: la página de control y la de configuración del WiFi.
+  `pagina_web.h` y `pagina_config.h` son su versión comprimida (ver abajo).
+- `matematica.cpp` · `dtostrf.cpp`: funciones matemáticas en `float` que reemplazan a las de la
+  librería, para que el programa no arrastre la doble precisión (ver *Límite de tamaño*).
 - `Alerta.h` · `Peticion.h` · `Reacciones.h`: tipos compartidos (van en `.h` porque el IDE de
   Arduino declara las funciones de los `.ino` antes que los tipos definidos en ellos).
 
@@ -589,7 +609,12 @@ archivo nuevo en el módulo debe usarlo, con un nombre de largo 2 (mod 4), como 
 
 Para añadir una expresión nueva: agrégala al `enum Expresion` y a `NOMBRES_EXPRESION`, define su
 forma en `setExpresion()` y su movimiento en `comportamiento()`. Después súmala a la lista `E` en
-`pagina_web.h`.
+`web/control.html` y regenera la página (abajo).
+
+**Páginas web.** Se editan en `robotito/web/control.html` y `robotito/web/config.html`. Después,
+desde la carpeta `robotito/`, corre `python3 web/generar.py`: las comprime (de 28 a 10 KB) y
+escribe `pagina_web.h` y `pagina_config.h`, que son los que se compilan. Robotito las envía
+comprimidas y el navegador las descomprime solo.
 
 ## Herramientas
 

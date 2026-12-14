@@ -255,7 +255,7 @@ void imprimirReacciones(Print &c) {
   c.print(F(",\"wifi\":"));
   if (segWifi.zona == SIN_ZONA) c.print(F("null")); else { c.print('"'); c.print(NOMBRES_WIFI[segWifi.zona]); c.print('"'); }
   c.print(F(",\"wifi_prom\":"));
-  if (nRssi) c.print(rssiPromedio(), 0); else c.print(F("null"));
+  if (nRssi) decimal(c, rssiPromedio(), 0); else c.print(F("null"));
   c.print(F(",\"pendiente\":"));
   if (reacPendiente == R_NINGUNA) c.print(F("null")); else { c.print('"'); c.print(NOMBRES_REAC[reacPendiente]); c.print('"'); }
   c.print('}');

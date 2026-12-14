@@ -91,7 +91,8 @@ inline bool leerAlertaJSON(const char *json, Alerta &a) {
       if (!L.texto(dest, max)) return false;
     } else if (!strcmp(clave, "duracion") && (isdigit(*L.s) || *L.s == '-')) {
       char *fin;
-      a.duracion = (long)strtod(L.s, &fin);
+      a.duracion = strtol(L.s, &fin, 10);
+      while (*fin == '.' || *fin == 'e' || *fin == 'E' || *fin == '+' || *fin == '-' || isdigit(*fin)) fin++;  // 60.5 → 60
       L.s = fin;
     } else if (!L.saltarValor()) {
       return false;

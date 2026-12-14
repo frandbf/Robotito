@@ -90,7 +90,7 @@ void atenderReaccion(WiFiClient &c, const char *q) {
   if (pausa > 0) visionPausaHasta = millis() + pausa;
   if (param(q, "mx", mx, sizeof(mx)) && mx[0]) {
     param(q, "my", my, sizeof(my));
-    ojos.mirar(atof(mx), atof(my), constrain(paramNum(q, "mms", 2000), 300L, 20000L));
+    ojos.mirar(aNumero(mx), aNumero(my), constrain(paramNum(q, "mms", 2000), 300L, 20000L));
   }
   param(q, "t", raw, sizeof(raw));
   textoLegible(raw, texto, sizeof(texto));

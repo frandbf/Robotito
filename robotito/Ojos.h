@@ -9,6 +9,13 @@
 // (desde quien mira al robot). Su lado "interno" (hacia la nariz) es el derecho.
 #pragma once
 
+// PI de Arduino es double: con él cada cálculo de los dibujos usaría doble precisión
+#ifndef PI_F
+#define PI_F 3.14159265f
+#endif
+
+inline float potencia6(float x) { float c = x * x * x; return c * c; }  // más barato que powf(x, 6)
+
 #include "Diagnostico.h"
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
@@ -849,7 +856,7 @@ private:
     float cy = ALTO / 2 + (_miraY + _offY + s.dy + (1.0f - parp) * 2.0f) * esc;  // baja un poco al parpadear
 
     if (_expr == ENAMORADO) {
-      float latido = powf(fabsf(sinf(t * 4.5f)), 6.0f);  // pulso corto, como un latido
+      float latido = potencia6(fabsf(sinf(t * 4.5f)));  // pulso corto, como un latido
       dibujarCorazon(d, cx, cy, (14.0f + latido * 2.5f) * esc);
       return;
     }
@@ -925,7 +932,7 @@ private:
   }
 
   static void dibujarEspiral(Adafruit_SSD1306 &d, float cx, float cy, float giro, float esc = 1.0f) {
-    const float PASO = 0.3f, VUELTAS = 4.0f * PI;
+    const float PASO = 0.3f, VUELTAS = 4.0f * PI_F;
     const float K = 2.1f * esc;
     float px = cx, py = cy;
     for (float a = PASO; a <= VUELTAS; a += PASO) {
@@ -1040,7 +1047,7 @@ private:
       float mx = max(0.0f, w / 2 - p.pr - 4), my = max(0.0f, h / 2 - p.pr - 4);
       float qx = cx + px * mx, qy = cy + py * my;
       if (forma == F_CORAZON) {
-        float latido = powf(fabsf(sinf(t * 4.5f)), 6.0f);
+        float latido = potencia6(fabsf(sinf(t * 4.5f)));
         corazonDe(d, cx + px * mx * 0.5f, cy + py * my * 0.5f - 2, 6.0f * (1 + latido * 0.2f), N);
       } else {
         d.fillCircle((int)lroundf(qx), (int)lroundf(qy), (int)lroundf(p.pr), N);   // fuera del globo no se ve

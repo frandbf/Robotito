@@ -44,10 +44,6 @@ struct Ajustes {
 // Bytes con datos (sin el relleno final que agrega el compilador). Se guarda este largo:
 // así una versión nueva sabe exactamente qué campos traía el archivo.
 #define FIN_AJUSTES (offsetof(Ajustes, claveRed) + 11)
-// Hasta la 2.3.x se guardaba sizeof(Ajustes), con relleno: los campos nuevos caían en ese
-// relleno (en 0) y no tomaban su valor de fábrica. Ese largo se reconoce y se corrige.
-#define FIN_AJUSTES_V23 (offsetof(Ajustes, tokenAlertas) + 33)
-#define LARGO_AJUSTES_V23 ((FIN_AJUSTES_V23 + 3) & ~3UL)
 
 // ---- Archivos en la memoria del módulo WiFi ------------------------------------
 // Aprendido midiendo con WiFiNINA 2.1.1 + firmware 1.5.0 (ver docs en el README):
@@ -59,9 +55,13 @@ struct Ajustes {
 //     (14) o "/fs/ajuste" (10), y bloques de largo 3 (mod 4): 3, 63, 127...
 //   - leer: se hace en trozos de 127 bytes (el largo de la respuesta es de 1 byte).
 //   - el módulo agrega al final del archivo: hay que borrarlo antes de reescribir.
-class EscritorNina {
+//   - B = largo de cada escritura (3 mod 4). Cada escritura abre y cierra el archivo en el
+//     módulo: con bloques grandes son muchas menos (la actualización usa uno mayor).
+template <size_t B>
+class EscritorNinaB {
+  static_assert(B % 4 == 3, "el bloque debe dejar resto 3 al dividir por 4");
 public:
-  explicit EscritorNina(const char *archivo) : _archivo(archivo), _nombreOk(strlen(archivo) % 4 == 2) {
+  explicit EscritorNinaB(const char *archivo) : _archivo(archivo), _nombreOk(strlen(archivo) % 4 == 2) {
     WiFiStorage.remove(archivo);
   }
 
@@ -97,9 +97,10 @@ public:
 
   uint32_t escrito() const { return _pos; }
 
-  static const size_t BLOQUE = 127;
+  static const size_t BLOQUE = B;
+  uint32_t escrituraMaxMs = 0;  // la escritura más lenta (diagnóstico de la actualización)
 
-  // Lee un archivo en trozos de 127 bytes
+  // Lee un archivo en trozos de 127 bytes (sirve para cualquier B)
   static void leer(const char *archivo, uint32_t desde, uint8_t *buf, uint32_t n) {
     for (uint32_t p = 0; p < n; p += BLOQUE) {
       WiFiStorage.read(archivo, desde + p, buf + p, min((uint32_t)BLOQUE, n - p));
@@ -115,10 +116,13 @@ private:
 
   void escribir(const uint8_t *p, size_t k) {
     if (!_nombreOk) return;
+    uint32_t t = millis();
     WiFiStorage.write(_archivo, _pos, (uint8_t *)p, k);
+    escrituraMaxMs = max(escrituraMaxMs, millis() - t);
     _pos += k;
   }
 };
+using EscritorNina = EscritorNinaB<127>;
 
 // Los ajustes se guardan en /fs/ajuste.
 // Para no quedar sin ajustes si se corta la luz justo al guardar: se escribe a un archivo
@@ -193,8 +197,7 @@ private:
                 ((Ajustes *)(buf + 12))->version == 1;
     if (bien) {
       Ajustes nuevo;  // valores de fábrica para lo que el archivo no traiga
-      size_t usado = largo == LARGO_AJUSTES_V23 ? FIN_AJUSTES_V23 : largo;  // sin el relleno de antes
-      memcpy(&nuevo, buf + 12, min(usado, (size_t)FIN_AJUSTES));
+      memcpy(&nuevo, buf + 12, min((size_t)largo, (size_t)FIN_AJUSTES));
       a = nuevo;
     }
     free(buf);

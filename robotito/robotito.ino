@@ -51,7 +51,7 @@
 #include "Clima.h"
 #include "Reacciones.h"
 
-#define VERSION "2.8.0"
+#define VERSION "2.10.0"
 
 // ---- Configuración --------------------------------------------------------
 // Cada ojo va en su propio bus I2C, así ambos pueden tener la dirección 0x3C:

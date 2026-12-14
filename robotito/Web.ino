@@ -121,6 +121,40 @@ bool param(const char *q, const char *nombre, char *out, size_t max) {
   return false;
 }
 
+// Escribe v con dec decimales usando solo enteros (Print::print(float) usa doble precisión
+// y arrastra la librería). NaN o infinito: null (para que el JSON siga siendo válido).
+void decimal(Print &p, float v, uint8_t dec) {
+  if (isnan(v) || isinf(v)) { p.print(F("null")); return; }
+  long escala = 1;
+  for (uint8_t i = 0; i < dec; i++) escala *= 10;
+  long r = lroundf(fabsf(v) * escala);
+  if (v < 0 && r) p.print('-');
+  p.print(r / escala);
+  if (dec) {
+    p.print('.');
+    long f = r % escala;
+    for (long d = escala / 10; d > 1 && f < d; d /= 10) p.print('0');
+    p.print(f);
+  }
+}
+
+// Número con decimales ("-12.5", también con coma: "12,5"). Sin atof: atof usa doble
+// precisión y arrastra unos KB de librería que no hacen falta.
+float aNumero(const char *s) {
+  while (*s == ' ') s++;
+  bool neg = *s == '-';
+  if (*s == '-' || *s == '+') s++;
+  float v = 0, escala = 0;
+  for (; *s; s++) {
+    if (*s >= '0' && *s <= '9') {
+      if (escala) { v += (*s - '0') * escala; escala *= 0.1f; }
+      else v = v * 10 + (*s - '0');
+    } else if ((*s == '.' || *s == ',') && !escala) escala = 0.1f;
+    else break;
+  }
+  return neg ? -v : v;
+}
+
 long paramNum(const char *q, const char *nombre, long porDefecto) {
   char v[16];
   return param(q, nombre, v, sizeof(v)) && v[0] ? atol(v) : porDefecto;
@@ -225,13 +259,15 @@ void error(WiFiClient &c, int codigo, const char *msg) {
   c.print('}');
 }
 
-void enviarPagina(WiFiClient &c, const char *html) {
-  cabeceras(c, 200, "text/html; charset=utf-8");
-  const size_t total = strlen(html);
+// Las páginas van comprimidas (gzip, ver web/generar.py): el navegador las descomprime solo
+void enviarPagina(WiFiClient &c, const uint8_t *gz, size_t total) {
+  c.print(F("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Encoding: gzip\r\nContent-Length: "));
+  c.print(total);
+  c.print(F("\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"));
   size_t enviado = 0;
   while (enviado < total) {
     size_t n = min((size_t)512, total - enviado);
-    size_t w = c.write((const uint8_t *)html + enviado, n);
+    size_t w = c.write(gz + enviado, n);
     if (w == 0) break;
     enviado += w;
   }
@@ -263,7 +299,7 @@ void enviarEstado(WiFiClient &c) {
   c.print(F(",\"paquetes_vision\":"));
   c.print(paquetesVision);
   c.print(F(",\"fps\":"));
-  c.print(ojos.fps(), 1);
+  decimal(c, ojos.fps(), 1);
   c.print(F(",\"sonido\":"));
   c.print(sonido.activo() ? F("true") : F("false"));
   c.print(F(",\"volumen\":"));
@@ -332,21 +368,21 @@ void enviarEstado(WiFiClient &c) {
 
 void imprimirClimaJSON(WiFiClient &c) {
   if (!clima.ok()) { c.print(F("null")); return; }
-  c.print(F("{\"temperatura\":")); c.print(clima.temperatura(), 1);
+  c.print(F("{\"temperatura\":")); decimal(c, clima.temperatura(), 1);
   if (clima.hayHumedad()) {
-    c.print(F(",\"humedad\":")); c.print(clima.humedad(), 1);
-    c.print(F(",\"punto_rocio\":")); c.print(clima.puntoRocio(), 1);
-    c.print(F(",\"sensacion\":")); c.print(clima.sensacion(), 1);
+    c.print(F(",\"humedad\":")); decimal(c, clima.humedad(), 1);
+    c.print(F(",\"punto_rocio\":")); decimal(c, clima.puntoRocio(), 1);
+    c.print(F(",\"sensacion\":")); decimal(c, clima.sensacion(), 1);
   }
   if (clima.hayPresion()) {
-    c.print(F(",\"presion\":")); c.print(clima.presion(), 1);
-    c.print(F(",\"temp_bmp280\":")); c.print(clima.tempBMP(), 1);
+    c.print(F(",\"presion\":")); decimal(c, clima.presion(), 1);
+    c.print(F(",\"temp_bmp280\":")); decimal(c, clima.tempBMP(), 1);
     if (clima.altitudConocida()) {
-      c.print(F(",\"presion_mar\":")); c.print(clima.presionMar(), 1);
-      c.print(F(",\"altitud\":")); c.print(clima.altitud(), 0);
+      c.print(F(",\"presion_mar\":")); decimal(c, clima.presionMar(), 1);
+      c.print(F(",\"altitud\":")); decimal(c, clima.altitud(), 0);
     }
     if (clima.hayTendencia()) {
-      c.print(F(",\"tendencia_hpa\":")); c.print(clima.tendencia(), 1);
+      c.print(F(",\"tendencia_hpa\":")); decimal(c, clima.tendencia(), 1);
       c.print(F(",\"tendencia_min\":")); c.print(clima.minutosTendencia());
     }
   }
@@ -366,7 +402,7 @@ void enviarAjustes(WiFiClient &c) {
   c.print(F(",\"hasta\":"));
   c.print(aj.nocheHasta);
   c.print(F(",\"altitud\":"));
-  if (isnan(aj.altitud)) c.print(F("null")); else c.print(aj.altitud, 0);
+  if (isnan(aj.altitud)) c.print(F("null")); else decimal(c, aj.altitud, 0);
   c.print(F(",\"zona_min\":"));
   if (aj.zonaOk) c.print(aj.zonaMin); else c.print(F("null"));
   c.print(F(",\"imu_calibrada\":"));
@@ -379,13 +415,13 @@ void enviarAjustes(WiFiClient &c) {
   c.print(aj.reacWifi ? F("true") : F("false"));
   c.print(F(",\"sonido\":"));
   c.print(aj.reacSonido ? F("true") : F("false"));
-  c.print(F(",\"frio\":"));        c.print(aj.tFrio10 / 10.0f, 1);
-  c.print(F(",\"ideal_desde\":")); c.print(aj.tIdealDesde10 / 10.0f, 1);
-  c.print(F(",\"ideal_hasta\":")); c.print(aj.tIdealHasta10 / 10.0f, 1);
-  c.print(F(",\"calor\":"));       c.print(aj.tCalor10 / 10.0f, 1);
+  c.print(F(",\"frio\":"));        decimal(c, aj.tFrio10 / 10.0f, 1);
+  c.print(F(",\"ideal_desde\":")); decimal(c, aj.tIdealDesde10 / 10.0f, 1);
+  c.print(F(",\"ideal_hasta\":")); decimal(c, aj.tIdealHasta10 / 10.0f, 1);
+  c.print(F(",\"calor\":"));       decimal(c, aj.tCalor10 / 10.0f, 1);
   c.print(F(",\"seca\":"));        c.print(aj.humSeca);
   c.print(F(",\"humeda\":"));      c.print(aj.humHumeda);
-  c.print(F(",\"ajuste_temp\":")); c.print(aj.tAjuste10 / 10.0f, 1);
+  c.print(F(",\"ajuste_temp\":")); decimal(c, aj.tAjuste10 / 10.0f, 1);
   c.print('}');
   c.print(F(",\"version\":\"" VERSION "\"}"));
 }
@@ -504,19 +540,83 @@ uint32_t crc32(uint32_t crc, const uint8_t *d, size_t n) {
   return ~crc;
 }
 
-void recibirOTA(WiFiClient &c, long largo) {
-  const char *ARCHIVO = "/fs/UPDATE.BIN";
-  const int BLOQUE = 256;  // recepción por la red
-  if (largo < 0x8000 || largo > 0x3C000 || largo % 4) { error(c, 413, "Tamano invalido: usa el .bin exportado"); return; }
+// Resultado de la última actualización por WiFi (GET /ota/ultima), para saber por qué falló
+struct ResultadoOTA { long largo = 0, recibido = 0, bloque = 0; uint32_t ms = 0, pausaMax = 0, escrituraMax = 0; const char *motivo = "sin intentos"; };
+ResultadoOTA ultimaOTA;
+
+// ---- GET /almacen: archivos en la memoria del módulo WiFi -------------------------------
+// Solo nombres de largo 2 (mod 4): con otros largos WiFiNINA desordena la comunicación y
+// puede borrar otros archivos (ver EscritorNina en Ajustes.h). Por eso /fs/sonda, /fs/ajustes
+// y /fs/ajustes.tmp, que quedaron de pruebas viejas, no se tocan.
+static const char *const ARCHIVOS_NINA[] = {
+  "/fs/ajuste", "/fs/fallas", "/fs/ajuste_tmp", "/fs/UPDATE.BIN",                 // del programa
+  "/fs/sonda2", "/fs/sonda3", "/fs/sonda4", "/fs/sonda2.tmp", "/fs/p1", "/fs/p2",  // de pruebas
+  "/fs/p3", "/fs/UPDATE.BIN.TMP", "/fs/prueba",
+};
+static const uint8_t ARCHIVOS_PROPIOS = 2;  // los dos primeros nunca se borran
+
+// Espacio libre: escribe /fs/prueba en bloques de 1023 hasta que deja de crecer, y lo borra
+long medirLibre() {
+  const char *ARCHIVO = "/fs/prueba";
+  uint8_t relleno[1023];  // en la pila solo mientras mide (no ocupa RAM el resto del tiempo)
+  memset(relleno, 0x55, sizeof(relleno));
+  WiFiStorage.remove(ARCHIVO);
+  long escrito = 0;
+  while (escrito < 0x48000) {  // más que cualquier programa
+    diag.alimentar();
+    WiFiStorage.write(ARCHIVO, escrito, relleno, sizeof(relleno));
+    uint32_t largo = 0;
+    WiFiStorage.exists(ARCHIVO, &largo);
+    if ((long)largo < escrito + (long)sizeof(relleno)) { escrito = largo; break; }
+    escrito = largo;
+  }
+  WiFiStorage.remove(ARCHIVO);
+  return escrito;
+}
+
+void atenderAlmacen(WiFiClient &c, const char *q) {
+  bool limpiar = paramNum(q, "limpiar", 0) == 1, medir = paramNum(q, "medir", 0) == 1;
   boca.pausarFrases(true);
-  boca.mensaje("Recibiendo actualizaci\xA2n...", BOCA_ALERTA, 0);
-  EscritorNina escritor(ARCHIVO);
-  uint8_t buf[BLOQUE], firma[8];
-  long recibido = 0;
-  uint32_t crc = 0, t0 = millis();
+  if (medir) boca.mensaje("Midiendo la memoria del m\xA2" "dulo WiFi...", BOCA_ALERTA, 0);
+  cabeceras(c, 200, "application/json");
+  c.print(F("{\"archivos\":["));
+  bool primero = true;
+  for (uint8_t i = 0; i < sizeof(ARCHIVOS_NINA) / sizeof(ARCHIVOS_NINA[0]); i++) {
+    uint32_t largo = 0;
+    if (!WiFiStorage.exists(ARCHIVOS_NINA[i], &largo)) continue;
+    bool borrar = limpiar && i >= ARCHIVOS_PROPIOS;
+    if (borrar) WiFiStorage.remove(ARCHIVOS_NINA[i]);
+    if (!primero) c.print(',');
+    primero = false;
+    c.print(F("{\"nombre\":\""));
+    c.print(ARCHIVOS_NINA[i]);
+    c.print(F("\",\"bytes\":"));
+    c.print(largo);
+    if (borrar) c.print(F(",\"borrado\":true"));
+    c.print('}');
+  }
+  c.print(']');
+  if (medir) {
+    c.print(F(",\"libre\":"));
+    c.print(medirLibre());
+  }
+  c.print('}');
+  boca.pausarFrases(false);
+  if (medir) boca.mensaje("");
+}
+
+// Recibe el archivo y lo guarda con escrituras de B bytes. Devuelve lo recibido
+// (-1 si no se pudo cerrar el archivo). Va informando por el puerto serie.
+template <size_t B>
+long recibirArchivo(WiFiClient &c, long largo, const char *archivo, uint8_t *firma, uint32_t &crc) {
+  const int RED = 256;  // recepción por la red
+  EscritorNinaB<B> escritor(archivo);
+  uint8_t buf[RED];
+  long recibido = 0, proximoInforme = 16384;
+  uint32_t t0 = millis(), sinConexionDesde = 0, inicio = millis();
   while (recibido < largo) {
     diag.alimentar();
-    int n = c.available() ? c.read(buf, min((long)BLOQUE, largo - recibido)) : 0;
+    int n = c.available() ? c.read(buf, min((long)RED, largo - recibido)) : 0;
     if (n > 0) {
       for (int k = 0; k < n; k++) {  // guarda los bytes 0x4000..0x4007: tabla de vectores
         long pos = recibido + k - 0x4000;
@@ -525,12 +625,53 @@ void recibirOTA(WiFiClient &c, long largo) {
       escritor.agregar(buf, n);
       crc = crc32(crc, buf, n);
       recibido += n;
+      ultimaOTA.pausaMax = max(ultimaOTA.pausaMax, millis() - t0);
       t0 = millis();
-    } else if ((!c.connected() && !c.available()) || millis() - t0 > 20000) {
-      break;  // 20 s: el módulo WiFi a veces se detiene segundos al ordenar su memoria
+      sinConexionDesde = 0;
+      if (recibido >= proximoInforme) {
+        proximoInforme += 16384;
+        Serial.print(F("OTA ")); Serial.print(recibido); Serial.print('/'); Serial.print(largo);
+        Serial.print(F(" en ")); Serial.print((millis() - inicio) / 1000); Serial.print(F(" s, escritura max "));
+        Serial.print(escritor.escrituraMaxMs); Serial.print(F(" ms, wifi ")); Serial.println(WiFi.status() == WL_CONNECTED ? F("ok") : F("PERDIDO"));
+      }
+    } else {
+      // connected() a veces dice "desconectado" un instante mientras el módulo WiFi guarda:
+      // solo se da por cortada si sigue así 3 s seguidos
+      if (c.connected()) sinConexionDesde = 0;
+      else if (!sinConexionDesde) sinConexionDesde = millis() | 1;
+      if (sinConexionDesde && millis() - sinConexionDesde > 3000) {
+        ultimaOTA.motivo = WiFi.status() == WL_CONNECTED ? "se corto la conexion" : "el modulo perdio el WiFi";
+        break;
+      }
+      if (millis() - t0 > 20000) { ultimaOTA.motivo = "20 s sin datos"; break; }  // el módulo a veces se detiene segundos
+      delay(1);
     }
   }
-  if (recibido == largo && !escritor.terminar()) recibido = -1;
+  ultimaOTA.escrituraMax = escritor.escrituraMaxMs;
+  Serial.print(F("OTA fin: ")); Serial.print(recibido); Serial.print(F(" bytes, escritura max "));
+  Serial.print(escritor.escrituraMaxMs); Serial.print(F(" ms, wifi ")); Serial.println(WiFi.status() == WL_CONNECTED ? F("ok") : F("PERDIDO"));
+  if (recibido == largo && !escritor.terminar()) { ultimaOTA.motivo = "no se pudo guardar el final"; return -1; }
+  return recibido;
+}
+
+void recibirOTA(WiFiClient &c, long largo, long bloque) {
+  ultimaOTA = ResultadoOTA();
+  ultimaOTA.largo = largo;
+  ultimaOTA.bloque = bloque;
+  uint32_t inicioOTA = millis();
+  const char *ARCHIVO = "/fs/UPDATE.BIN";
+  if (largo < 0x8000 || largo > 0x3C000 || largo % 4) { error(c, 413, "Tamano invalido: usa el .bin exportado"); return; }
+  boca.pausarFrases(true);
+  boca.mensaje("Recibiendo actualizaci\xA2n...", BOCA_ALERTA, 0);
+  uint8_t buf[EscritorNina::BLOQUE], firma[8] = {0};
+  uint32_t crc = 0;
+  Serial.print(F("OTA: recibiendo ")); Serial.print(largo); Serial.print(F(" bytes en bloques de ")); Serial.println(bloque);
+  long recibido = bloque == 1023 ? recibirArchivo<1023>(c, largo, ARCHIVO, firma, crc)
+                : bloque == 511  ? recibirArchivo<511>(c, largo, ARCHIVO, firma, crc)
+                : bloque == 255  ? recibirArchivo<255>(c, largo, ARCHIVO, firma, crc)
+                                 : recibirArchivo<127>(c, largo, ARCHIVO, firma, crc);
+  ultimaOTA.recibido = recibido;
+  ultimaOTA.ms = millis() - inicioOTA;
   boca.pausarFrases(false);
   if (recibido != largo) {
     WiFiStorage.remove(ARCHIVO);
@@ -545,6 +686,7 @@ void recibirOTA(WiFiClient &c, long largo) {
   memcpy(&inicio, firma + 4, 4);
   if (pila != 0x20008000UL || inicio < 0x6000 || inicio > 0x40000) {
     WiFiStorage.remove(ARCHIVO);
+    ultimaOTA.motivo = "no es un programa de Robotito";
     boca.mensaje("Ese archivo no es para Robotito", BOCA_ALERTA, 10000);
     error(c, 400, "El archivo no es un programa de Robotito con actualizacion por WiFi");
     return;
@@ -566,10 +708,12 @@ void recibirOTA(WiFiClient &c, long largo) {
     Serial.print(F("OTA: guardado distinto a lo recibido (largo "));
     Serial.print(enDisco);
     Serial.println(F(")"));
+    ultimaOTA.motivo = "se guardo distinto a lo recibido";
     boca.mensaje("La actualizaci\xA2n se guard\xA2 mal: no la instalo", BOCA_ALERTA, 10000);
     error(c, 400, "Se guardo mal en el modulo WiFi: intenta de nuevo");
     return;
   }
+  ultimaOTA.motivo = "ok";
   boca.mensaje("Instalando y reiniciando...", BOCA_ALERTA, 0);
   cabeceras(c, 200, "application/json");
   c.print(F("{\"ok\":true}"));
@@ -588,7 +732,7 @@ bool nombreValido(const char *s) {
 
 void atenderConfig(WiFiClient &c, Peticion &p) {
   if (strcmp(p.ruta, "/") == 0) {
-    enviarPagina(c, PAGINA_CONFIG);
+    enviarPagina(c, PAGINA_CONFIG, PAGINA_CONFIG_LARGO);
   } else if (strcmp(p.ruta, "/redes") == 0) {
     cabeceras(c, 200, "application/json");
     c.print(F("{\"nombre\":"));
@@ -759,7 +903,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   const char *q = p.query;
 
   // Sin llave
-  if (strcmp(ruta, "/") == 0) { enviarPagina(c, PAGINA_HTML); return; }
+  if (strcmp(ruta, "/") == 0) { enviarPagina(c, PAGINA_HTML, PAGINA_HTML_LARGO); return; }
   if (strcmp(ruta, "/favicon.ico") == 0) { cabeceras(c, 204, "text/plain"); return; }
   if (strcmp(ruta, "/emparejar/pedir") == 0) { pedirPin(c); return; }
   if (strcmp(ruta, "/emparejar") == 0) { verificarPin(c, q); return; }
@@ -813,7 +957,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     char x[12], y[12];
     param(q, "x", x, sizeof(x));
     param(q, "y", y, sizeof(y));
-    ojos.mirar(atof(x), atof(y));
+    ojos.mirar(aNumero(x), aNumero(y));
     enviarEstado(c);
   } else if (strcmp(ruta, "/probar") == 0) {
     char v[20];
@@ -898,7 +1042,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     if (param(q, "desde", v, sizeof(v))) { aj.nocheDesde = constrain(atoi(v), 0, 23); cambio = true; }
     if (param(q, "hasta", v, sizeof(v))) { aj.nocheHasta = constrain(atoi(v), 0, 23); cambio = true; }
     if (param(q, "alt", v, sizeof(v))) {
-      aj.altitud = v[0] ? atof(v) : NAN;
+      aj.altitud = v[0] ? aNumero(v) : NAN;
       clima.setAltitudConocida(aj.altitud);
       aj.altitud = clima.altitud();  // NAN si estaba fuera de rango
       cambio = true;
@@ -910,10 +1054,10 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     int16_t tf = aj.tFrio10, ti1 = aj.tIdealDesde10, ti2 = aj.tIdealHasta10, tc = aj.tCalor10;
     long hs = aj.humSeca, hh = aj.humHumeda;
     bool cambioLim = false;
-    if (param(q, "tf", v, sizeof(v)))  { tf = lroundf(atof(v) * 10); cambioLim = true; }
-    if (param(q, "ti1", v, sizeof(v))) { ti1 = lroundf(atof(v) * 10); cambioLim = true; }
-    if (param(q, "ti2", v, sizeof(v))) { ti2 = lroundf(atof(v) * 10); cambioLim = true; }
-    if (param(q, "tc", v, sizeof(v)))  { tc = lroundf(atof(v) * 10); cambioLim = true; }
+    if (param(q, "tf", v, sizeof(v)))  { tf = lroundf(aNumero(v) * 10); cambioLim = true; }
+    if (param(q, "ti1", v, sizeof(v))) { ti1 = lroundf(aNumero(v) * 10); cambioLim = true; }
+    if (param(q, "ti2", v, sizeof(v))) { ti2 = lroundf(aNumero(v) * 10); cambioLim = true; }
+    if (param(q, "tc", v, sizeof(v)))  { tc = lroundf(aNumero(v) * 10); cambioLim = true; }
     if (param(q, "hs", v, sizeof(v)))  { hs = atol(v); cambioLim = true; }
     if (param(q, "hh", v, sizeof(v)))  { hh = atol(v); cambioLim = true; }
     if (cambioLim) {
@@ -924,7 +1068,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
       cambio = true;
     }
     if (param(q, "ta", v, sizeof(v))) {
-      aj.tAjuste10 = constrain(lroundf(atof(v) * 10), -100L, 100L);
+      aj.tAjuste10 = constrain(lroundf(aNumero(v) * 10), -100L, 100L);
       clima.setAjuste(aj.tAjuste10 / 10.0f);
       cambio = true;
     }
@@ -948,7 +1092,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   } else if (strcmp(ruta, "/clima") == 0) {
     char v[16];
     if (param(q, "alt", v, sizeof(v))) {
-      aj.altitud = v[0] ? atof(v) : NAN;
+      aj.altitud = v[0] ? aNumero(v) : NAN;
       clima.setAltitudConocida(aj.altitud);
       aj.altitud = clima.altitud();
       almacen.guardar(aj);
@@ -981,17 +1125,37 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     const float *a = imu.acel();
     const float *g = imu.giro();
     c.print(F("{\"ok\":true,\"acel\":["));
-    c.print(a[0], 3); c.print(','); c.print(a[1], 3); c.print(','); c.print(a[2], 3);
+    decimal(c, a[0], 3); c.print(','); decimal(c, a[1], 3); c.print(','); decimal(c, a[2], 3);
     c.print(F("],\"giro\":["));
-    c.print(g[0], 1); c.print(','); c.print(g[1], 1); c.print(','); c.print(g[2], 1);
+    decimal(c, g[0], 1); c.print(','); decimal(c, g[1], 1); c.print(','); decimal(c, g[2], 1);
     c.print(F("],\"inclinacion\":["));
-    c.print(imu.inclX(), 3); c.print(','); c.print(imu.inclY(), 3);
+    decimal(c, imu.inclX(), 3); c.print(','); decimal(c, imu.inclY(), 3);
     c.print(F("],\"quieto_ms\":"));
     c.print(imu.msQuieto());
     c.print('}');
+  } else if (strcmp(ruta, "/almacen") == 0) {
+    atenderAlmacen(c, q);
+  } else if (strcmp(ruta, "/ota/ultima") == 0) {
+    cabeceras(c, 200, "application/json");
+    c.print(F("{\"motivo\":\""));
+    c.print(ultimaOTA.motivo);
+    c.print(F("\",\"recibido\":"));
+    c.print(ultimaOTA.recibido);
+    c.print(F(",\"largo\":"));
+    c.print(ultimaOTA.largo);
+    c.print(F(",\"segundos\":"));
+    c.print(ultimaOTA.ms / 1000);
+    c.print(F(",\"pausa_max_ms\":"));
+    c.print(ultimaOTA.pausaMax);
+    c.print(F(",\"escritura_max_ms\":"));
+    c.print(ultimaOTA.escrituraMax);
+    c.print(F(",\"bloque\":"));
+    c.print(ultimaOTA.bloque);
+    c.print('}');
   } else if (strcmp(ruta, "/ota") == 0) {
     if (strcmp(p.metodo, "POST") != 0) { error(c, 400, "Usa POST con el archivo .bin"); return; }
-    recibirOTA(c, p.largo);
+    long b = paramNum(q, "b", 1023);  // largo de cada escritura en el módulo (3 mod 4)
+    recibirOTA(c, p.largo, (b == 127 || b == 255 || b == 511) ? b : 1023);
   } else if (strcmp(ruta, "/wifi/cambiar") == 0) {
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true}"));
