@@ -1,5 +1,6 @@
-# Compila los dos programas con las versiones fijadas en sketch.yaml, vigila el tamaño de Robotito
-# y comprueba que los archivos generados (páginas web y carcasa) estén al día.
+# Compila los dos programas con las versiones fijadas en sketch.yaml, vigila el tamaño de Robotito,
+# comprueba que los archivos generados (páginas web y carcasa) estén al día y, en cada PR, que nada
+# crezca sin justificarlo (ver .github/scripts/crecimiento.py y la campaña #14).
 name: CI
 
 on:
@@ -25,6 +26,8 @@ jobs:
         variante: [sin MQTT, con MQTT]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: arduino/setup-arduino-cli@v2
         with:
           version: 1.6.0
@@ -52,6 +55,33 @@ jobs:
             echo "::error::El .bin pesa $tam bytes y pasa el límite de $LIMITE_BIN: ya no cabría en la actualización por WiFi."
             exit 1
           fi
+      - name: Crecimiento del .bin frente a la base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git worktree add -q "$RUNNER_TEMP/base" "$BASE"
+          cp robotito/arduino_secrets.h "$RUNNER_TEMP/base/robotito/"
+          arduino-cli compile --profile nano_33_iot --output-dir "$RUNNER_TEMP/base-build" "$RUNNER_TEMP/base/robotito"
+          python3 .github/scripts/crecimiento.py bin "$BASE" "$HEAD" "${{ matrix.variante }}" \
+            "$(stat -c%s "$RUNNER_TEMP/base-build/robotito.ino.bin")" "$(stat -c%s build/robotito.ino.bin)"
+
+  crecimiento:
+    name: Crecimiento por área
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Probar el chequeo
+        run: bash .github/scripts/probar-crecimiento.sh .github/scripts/crecimiento.py
+      - name: Líneas por área (producción y tests)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/crecimiento.py lineas "$BASE" "$HEAD"
 
   camara:
     name: Cámara (ESP32-CAM)
