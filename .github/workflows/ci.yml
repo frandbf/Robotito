@@ -1,0 +1,93 @@
+# Compila los dos programas con las versiones fijadas en sketch.yaml, vigila el tamaño de Robotito
+# y comprueba que los archivos generados (páginas web y carcasa) estén al día.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Límite del .bin de Robotito. La actualización por WiFi admite unos 191 KB (191.174 bytes
+  # libres medidos en el módulo WiFi); 185 KiB deja margen.
+  LIMITE_BIN: 189440
+
+jobs:
+  robotito:
+    name: Robotito (${{ matrix.variante }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [sin MQTT, con MQTT]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.6.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-${{ runner.os }}-${{ hashFiles('robotito/sketch.yaml') }}
+      - name: Claves de ejemplo
+        run: |
+          cp robotito/arduino_secrets.example.h robotito/arduino_secrets.h
+          if [ "${{ matrix.variante }}" = "con MQTT" ]; then
+            # Activa las cuatro líneas de MQTT de la plantilla (con valores falsos).
+            sed -i -E 's|^// (#define SECRET_MQTT_)|\1|' robotito/arduino_secrets.h
+            test "$(grep -c '^#define SECRET_MQTT_' robotito/arduino_secrets.h)" -eq 4
+          fi
+      - name: Compilar
+        run: |
+          arduino-cli core update-index
+          arduino-cli compile --profile nano_33_iot --warnings default --output-dir build robotito
+      - name: Tamaño del .bin
+        run: |
+          tam=$(stat -c%s build/robotito.ino.bin)
+          echo "### Robotito, ${{ matrix.variante }}: $tam bytes (límite $LIMITE_BIN, margen $((LIMITE_BIN - tam)))" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$tam" -gt "$LIMITE_BIN" ]; then
+            echo "::error::El .bin pesa $tam bytes y pasa el límite de $LIMITE_BIN: ya no cabría en la actualización por WiFi."
+            exit 1
+          fi
+
+  camara:
+    name: Cámara (ESP32-CAM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.6.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-${{ runner.os }}-${{ hashFiles('camara/sketch.yaml') }}
+      - name: Compilar
+        run: |
+          cp camara/arduino_secrets.example.h camara/arduino_secrets.h
+          arduino-cli core update-index
+          arduino-cli compile --profile esp32cam --output-dir build camara
+          echo "### Cámara: $(stat -c%s build/camara.ino.bin) bytes" >> "$GITHUB_STEP_SUMMARY"
+
+  generados:
+    name: Archivos generados al día
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: carcasa/requirements.txt
+      - name: Páginas web (robotito/web/*.html → pagina_*.h)
+        run: |
+          python3 robotito/web/generar.py
+          git diff --exit-code || { echo "::error::Cambiaste robotito/web/*.html sin correr python3 robotito/web/generar.py"; exit 1; }
+      - name: Carcasa (generar.py → stl/ y visor/)
+        run: |
+          pip install -r carcasa/requirements.txt
+          python3 carcasa/generar.py
+          git diff --exit-code --stat || { echo "::error::carcasa/stl o carcasa/visor no coinciden con generar.py"; exit 1; }

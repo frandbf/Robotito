@@ -1,0 +1,10 @@
+# Versión exacta del núcleo ESP32 con la que se compila y prueba la cámara (la misma que usa la CI).
+#   arduino-cli compile --profile esp32cam camara
+# Usa solo librerías que vienen con el núcleo. El esquema de particiones Minimal SPIFFS deja
+# espacio para actualizar por WiFi.
+profiles:
+  esp32cam:
+    fqbn: esp32:esp32:esp32cam:PartitionScheme=min_spiffs
+    platforms:
+      - platform: esp32:esp32 (4.0.0)
+        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
