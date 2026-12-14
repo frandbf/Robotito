@@ -92,7 +92,7 @@ void utf8ACP437(const char *b, char *out, size_t max) {
       uint8_t m = letraCP437(ch, b[++i]);
       if (m) out[n++] = m;
     } else if (ch >= 0xC0) {  // emoji u otro símbolo: se omite completo
-      while ((uint8_t)b[i + 1] >= 0x80 && (uint8_t)b[i + 1] < 0xC0) i++;
+      while ((uint8_t)b[i + 1] >= 0x80 && (uint8_t)b[i + 1] < 0xC0) i++;  // prueba
     }
   }
   out[n] = '\0';

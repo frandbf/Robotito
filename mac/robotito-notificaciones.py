@@ -189,7 +189,7 @@ def limpiar(s):
 def recortar(s, n):
     if len(s) <= n:
         return s
-    corte = s.rfind(" ", 0, n - 2)
+    corte = s.rfind(" ", 0, n - 2)  # prueba
     if corte < n // 2:
         corte = n - 2
     return s[:corte].rstrip(" -:,") + ".."
