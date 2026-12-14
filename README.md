@@ -623,7 +623,8 @@ se mira en el Monitor Serie a 115200 baudios):
 
 ## Licencia y cita
 
-El código está bajo licencia [MIT](LICENSE). La carcasa y la documentación, bajo
+El código (`robotito/`, `camara/`, `mac/` y `herramientas/`) está bajo licencia [MIT](LICENSE).
+La carcasa, la documentación y las fotos (`carcasa/`, `docs/`, `imagenes/` y los README), bajo
 [CC BY 4.0](carcasa/LICENSE.md). Puedes usarlos, modificarlos y compartirlos, incluso con fines
 comerciales, siempre que des crédito: **«Robotito, de Francisco de Brito»**, con un enlace a este
 repositorio (<https://github.com/frandbf/Robotito>). Si lo usas en un trabajo o una publicación, el botón *Cite this repository* de GitHub
