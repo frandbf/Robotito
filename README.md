@@ -592,6 +592,8 @@ Para que `robotito-claude.py` funcione si cambias el script: cópialo de nuevo a
   `pagina_web.h` y `pagina_config.h` son su versión comprimida (ver abajo).
 - `matematica.cpp` · `dtostrf.cpp`: funciones matemáticas en `float` que reemplazan a las de la
   librería, para que el programa no arrastre la doble precisión (ver *Límite de tamaño*).
+- `Logica.h`: funciones puras (leer la URL, pasar texto a la fuente de la pantalla, CRC32), sin
+  hardware: se prueban en el computador (ver *Pruebas*).
 - `Alerta.h` · `Peticion.h` · `Reacciones.h`: tipos compartidos (van en `.h` porque el IDE de
   Arduino declara las funciones de los `.ino` antes que los tipos definidos en ellos).
 
@@ -619,6 +621,16 @@ forma en `setExpresion()` y su movimiento en `comportamiento()`. Después súmal
 desde la carpeta `robotito/`, corre `python3 web/generar.py`: las comprime (de 28 a 10 KB) y
 escribe `pagina_web.h` y `pagina_config.h`, que son los que se compilan. Robotito las envía
 comprimidas y el navegador las descomprime solo.
+
+**Pruebas.** Lo que no toca hardware se prueba en el computador, y la CI lo corre en cada cambio:
+
+```bash
+make -C tests/host                                        # C++: Logica.h, Alerta.h, matematica.cpp
+pip install -r mac/tests/requirements.txt && pytest mac/tests   # Python: servicios del Mac
+```
+
+`tests/host` compila con un `Arduino.h` falso y con AddressSanitizer y UBSan. Las pruebas del Mac
+usan un `HOME` temporal, así que nunca tocan tu `config.json`.
 
 ## Herramientas
 

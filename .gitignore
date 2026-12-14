@@ -17,3 +17,8 @@ venv/
 
 # macOS
 .DS_Store
+
+# Pruebas
+tests/host/pruebas
+.pytest_cache/
+tests/host/pruebas.dSYM/

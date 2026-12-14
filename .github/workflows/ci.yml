@@ -83,6 +83,23 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 .github/scripts/crecimiento.py lineas "$BASE" "$HEAD"
 
+  pruebas:
+    name: Pruebas (C++ y Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: C++ en el computador (tests/host, con AddressSanitizer y UBSan)
+        run: make -C tests/host
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: mac/tests/requirements.txt
+      - name: Python del Mac (mac/tests)
+        run: |
+          pip install -r mac/tests/requirements.txt
+          python -m pytest -q mac/tests
+
   camara:
     name: Cámara (ESP32-CAM)
     runs-on: ubuntu-latest
