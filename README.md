@@ -632,6 +632,10 @@ pip install -r mac/tests/requirements.txt && pytest mac/tests   # Python: servic
 `tests/host` compila con un `Arduino.h` falso y con AddressSanitizer y UBSan. Las pruebas del Mac
 usan un `HOME` temporal, así que nunca tocan tu `config.json`.
 
+En cada PR, la CI además **muta las líneas cambiadas** (Mull para C++ y mutmut para `mac/`): cambia
+un `<` por `<=`, un `+` por `-`... y falla si las pruebas no lo notan. Si una línea nueva o cambiada
+no tiene prueba que la cubra, hay que agregarla (`.github/scripts/mutar-*.sh`).
+
 ## Herramientas
 
 Programas aparte, para probar una pieza antes de sumarla a Robotito (cada uno se sube por USB y

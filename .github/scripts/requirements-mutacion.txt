@@ -1,0 +1,3 @@
+# Mutación de mac/ (CI, trabajo "Mutación sobre el diff"). La 2.5.1 es la última con
+# --use-patch-file, que muta solo las líneas cambiadas.
+mutmut[patch]==2.5.1
