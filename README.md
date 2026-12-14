@@ -159,8 +159,10 @@ La boca y su configuración (rotación, colores invertidos, velocidad SPI) está
 ## 2. Software
 
 1. Arduino IDE → *Gestor de placas* → instala **Arduino SAMD Boards (32-bits ARM Cortex-M0+)**.
-2. *Gestor de librerías* → instala **WiFiNINA** (2.1.1 o superior), **Adafruit SSD1306**, **Adafruit GFX Library**,
+2. *Gestor de librerías* → instala **WiFiNINA**, **Adafruit SSD1306**, **Adafruit GFX Library**,
    **ArduinoMDNS**, **Adafruit ST7735 and ST7789 Library**, **Adafruit BMP280 Library** y **QRCode** (de Richard Moore).
+   Las versiones con que se probó están en `robotito/sketch.yaml`; con arduino-cli,
+   `arduino-cli compile --profile nano_33_iot robotito` usa exactamente esas.
 3. El módulo WiFi del Nano debe tener firmware **1.5.0 o superior** (ahí se guardan los ajustes y las
    actualizaciones). Para revisarlo/actualizarlo: Arduino IDE → *Herramientas → WiFi101 / WiFiNINA Firmware Updater*.
 4. Abre `robotito/robotito.ino`, elige la placa *Arduino Nano 33 IoT* y súbelo.
@@ -225,7 +227,7 @@ Pestaña **Ajustes**:
 ### Actualizar por WiFi
 
 1. En Arduino IDE: *Sketch → Exportar binario compilado* (genera `robotito.ino.bin` en `build/`).
-   Con arduino-cli: `arduino-cli compile -b arduino:samd:nano_33_iot --output-dir robotito/build robotito`.
+   Con arduino-cli: `arduino-cli compile --profile nano_33_iot --output-dir robotito/build robotito`.
 2. En su página: *Ajustes → Actualizar programa* → elige el `.bin`.
 3. Tarda ~25 s en subir y ~40 s en instalarse; luego vuelve solo con la versión nueva. Los
    ajustes, el WiFi y los equipos emparejados se conservan.
@@ -236,7 +238,8 @@ instalarlo. Si falla, `GET /ota/ultima` dice por qué.
 **Límite de tamaño.** El programa nuevo se guarda primero en la memoria del módulo WiFi, que
 tiene **unos 191 KB libres** (`GET /almacen?medir=1` lo mide). Si el `.bin` es más grande no
 cabe: Robotito lo detecta y no lo instala, pero hay que subirlo por USB. Hoy pesa ~182 KB.
-Para que siga cabiendo:
+La CI (`.github/workflows/ci.yml`) compila cada cambio y falla si el `.bin` pasa de 185 KiB
+(189.440 bytes). Para que siga cabiendo:
 - las páginas web van comprimidas (ver *Páginas web* más abajo);
 - no uses `double`, `atof`, `String(float)` ni `print(float, …)`: arrastran ~10 KB de librería.
   Para decimales hay `decimal()` y `aNumero()` en `Web.ino`, y `matematica.cpp` reemplaza
@@ -452,9 +455,10 @@ WiFi. En el Gestor de placas instala **esp32** (de Espressif) y compila con el e
 defecto, *Huge APP*, no lo permite):
 
 ```bash
-arduino-cli compile --fqbn esp32:esp32:esp32cam:PartitionScheme=min_spiffs \
-  --output-dir camara/build camara
+arduino-cli compile --profile esp32cam --output-dir camara/build camara
 ```
+
+El perfil `esp32cam` (en `camara/sketch.yaml`) fija el núcleo esp32 4.0.0 y el esquema Minimal SPIFFS.
 
 1. **La primera vez, por USB:** conecta el micro-USB de la ESP32-CAM-MB al computador. Aparece como
    `/dev/cu.usbserial-…` (macOS ya trae el driver) y la plaquita la pone sola en modo de carga:

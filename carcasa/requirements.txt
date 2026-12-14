@@ -1,2 +1,5 @@
-manifold3d
-numpy
+# Versiones exactas. Con otras, generar.py puede fallar (manifold3d 4.0.0 y 2.5.1) o partir las
+# caras en otros triángulos (3.2.x y 3.3.2): la pieza es la misma, pero los archivos cambian.
+# Con estas, generar.py reproduce byte a byte lo que está en stl/ y visor/ (lo comprueba la CI).
+manifold3d==3.5.5
+numpy==2.5.5

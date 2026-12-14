@@ -1,0 +1,20 @@
+# Versiones exactas con las que se compila y prueba Robotito (las mismas que usa la CI).
+#   arduino-cli compile --profile nano_33_iot robotito
+# Con --profile, arduino-cli instala estas versiones aparte, sin tocar las que tengas instaladas.
+profiles:
+  nano_33_iot:
+    fqbn: arduino:samd:nano_33_iot
+    platforms:
+      - platform: arduino:samd (1.8.14)
+    libraries:
+      - WiFiNINA (2.1.1)
+      - Arduino_SpiNINA (0.0.2)
+      - ArduinoMDNS (1.0.1)
+      - Adafruit GFX Library (2.0.0)
+      - Adafruit BusIO (1.17.4)
+      - Adafruit SSD1306 (2.5.18)
+      - Adafruit ST7735 and ST7789 Library (1.12.0)
+      - Adafruit BMP280 Library (3.0.0)
+      - Adafruit Unified Sensor (1.1.15)
+      - QRCode (0.0.1)
+      - ArduinoMqttClient (0.1.8)
