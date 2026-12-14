@@ -645,6 +645,7 @@ se mira en el Monitor Serie a 115200 baudios):
 |---|---|
 | `herramientas/PruebaClima/` | Comprueba el sensor AHT20 + BMP280 (librerías **Adafruit AHTX0** y **Adafruit BMP280**) |
 | `herramientas/PruebaMQTT/` | Comprueba la conexión al broker MQTT con TLS y mide cuánto bloquea. Copia su `arduino_secrets.example.h` |
+| `herramientas/medir.sh` | Con Robotito encendido, mide p50 y p90 de la página, `/estado`, un aviso y el reinicio; con `--ota archivo.bin`, también la actualización por WiFi (reinicia a Robotito varias veces) |
 | `herramientas/PuenteESP32CAM/` | Convierte el Nano en un adaptador USB-serie para cargar la cámara si no tienes la plaquita ESP32-CAM-MB |
 
 ## Seguridad
