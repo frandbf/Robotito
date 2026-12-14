@@ -100,6 +100,35 @@ jobs:
           pip install -r mac/tests/requirements.txt
           python -m pytest -q mac/tests
 
+  mutacion:
+    name: Mutación sobre el diff
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Instalar Mull 0.39.2 (LLVM 18)
+        run: |
+          U=https://github.com/mull-project/mull/releases/download/0.39.2
+          curl -fsSL -o "$RUNNER_TEMP/mull.deb" "$U/Mull-0.39.2-ubuntu-amd64-24.04.deb"
+          curl -fsSL -o "$RUNNER_TEMP/mull-18.deb" "$U/Mull-18-0.39.2-LLVM-18.1.3-ubuntu-amd64-24.04.deb"
+          sudo apt-get install -y -qq "$RUNNER_TEMP/mull.deb" "$RUNNER_TEMP/mull-18.deb" clang-18
+      - name: C++ (Mull, solo líneas cambiadas)
+        run: bash .github/scripts/mutar-cpp.sh "$BASE"
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: "3.12"
+      - name: Python del Mac (mutmut, solo líneas cambiadas)
+        if: ${{ !cancelled() }}
+        run: |
+          pip install -q -r mac/tests/requirements.txt -r .github/scripts/requirements-mutacion.txt
+          bash .github/scripts/mutar-mac.sh "$BASE"
+
   camara:
     name: Cámara (ESP32-CAM)
     runs-on: ubuntu-latest
