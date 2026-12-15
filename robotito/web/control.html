@@ -212,13 +212,15 @@ $('i0').onclick=()=>{const ip=$('ip'),b=$('i0');
  else{const p=pasoImu==1?'x':'y';api('/imu/eje?paso='+p).then(d=>{if(d.error){ip.textContent=d.error;return}
   if(pasoImu==1){ip.textContent='2) Ahora inclínalo hacia adelante, hacia ti (unos 30°). Sin soltarlo, pulsa:';b.textContent='Está inclinado hacia mí';pasoImu=2}
   else{ip.textContent='¡Listo! Suéltalo: ya mira hacia el lado correcto.';b.textContent='Repetir';pasoImu=0}})}};
+// Instalar un programa u olvidar los equipos piden el código que Robotito muestra en su pantalla (#4)
+const confirmar=()=>api('/confirmar').then(()=>{const k=prompt('Escribe el código de 6 números que muestra Robotito');if(!k)throw new Error('cancelado');return api('/confirmar?codigo='+encodeURIComponent(k))}).then(d=>{if(d.error)throw new Error(d.error)});
 $('up').onclick=()=>{const f=$('bin').files[0],m=$('upm');if(!f){m.textContent='Elige el archivo .bin';return}
- m.className='';m.textContent='Enviando… no cierres esta página';
- api('/ota',{method:'POST',body:f}).then(d=>{if(d.error){m.className='err';m.textContent=d.error;return}
+ m.className='';m.textContent='Mira la pantalla de Robotito.';
+ confirmar().then(()=>{m.textContent='Enviando… no cierres esta página';return api('/ota',{method:'POST',body:f}).catch(()=>{throw new Error('Se cortó la conexión. Intenta de nuevo.')})}).then(d=>{if(d.error){m.className='err';m.textContent=d.error;return}
   m.textContent='Instalando. Robotito se reinicia; esta página se recarga en 40 s.';setTimeout(()=>location.reload(),40000)})
- .catch(()=>{m.className='err';m.textContent='Se cortó la conexión. Intenta de nuevo.'})};
+ .catch(e=>{if(e.message=='cancelado'){m.textContent='';return}m.className='err';m.textContent=e.message})};
 $('cw').onclick=()=>{if(confirm('Robotito dejará este WiFi y creará su propia red para configurarlo. ¿Seguir?'))api('/wifi/cambiar').then(()=>alert('Conéctate a la red Robotito-… que aparece en su pantalla.'))};
-$('ol').onclick=()=>{if(confirm('Todos los demás equipos (por ejemplo el Mac) tendrán que emparejarse de nuevo. ¿Seguir?'))api('/olvidar').then(d=>{if(d.token){K=d.token;localStorage.setItem('rk',K)}})};
+$('ol').onclick=()=>{if(confirm('Todos los demás equipos (por ejemplo el Mac) tendrán que emparejarse de nuevo. ¿Seguir?'))confirmar().then(()=>api('/olvidar')).then(d=>{if(d.error){alert(d.error);return}if(d.token){K=d.token;localStorage.setItem('rk',K)}}).catch(e=>{if(e.message!='cancelado')alert(e.message)})};
 $('rei').onclick=()=>{if(confirm('¿Reiniciar a Robotito?'))api('/reiniciar').catch(()=>{})};
 const verTa=u=>api(u).then(d=>{if(d.token)$('tka').value=d.token});
 $('vta').onclick=()=>verTa('/alerta/token');

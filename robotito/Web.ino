@@ -37,7 +37,8 @@
 //   GET /hora?tz=-180          -> diferencia con UTC en minutos (la página la manda sola)
 //   GET /imu/calibrar, /imu/eje?paso=x|y   -> posición de reposo y asistente de ejes
 //   POST /ota                  -> nuevo programa (.bin exportado, con SNU) en el cuerpo
-//   GET /wifi/cambiar, /olvidar, /reiniciar
+//   GET /confirmar (muestra un código) · /confirmar?codigo= (abre 60 s para /ota u /olvidar, #4)
+//   GET /wifi/cambiar, /reiniciar
 // Sin llave: GET / · /hola · /emparejar/pedir · /emparejar?pin=123456
 
 bool irAConfig = false;  // tras responder, entra al modo configuración
@@ -399,7 +400,8 @@ void pedirPin(WiFiClient &c) {
   }
   otroPin.empezar(millis(), 60000UL);
   codigoPar.nuevo(Identidad::azar(), millis(), 120000UL);
-  boca.mostrarCodigo(codigoPar.texto());
+  codigoConfirmar.quitar();  // la pantalla muestra un código a la vez
+  boca.mostrarCodigo("Codigo para emparejar:", codigoPar.texto());
   boca.mensaje("Escribe este c\xA2" "digo en la p\xA0gina", BOCA_BLANCO, 120000UL);
   Serial.print(F("Codigo para emparejar: "));
   Serial.println(codigoPar.texto());
@@ -407,7 +409,7 @@ void pedirPin(WiFiClient &c) {
   c.print(F("{\"ok\":true}"));
 }
 
-void borrarPinDeLaBoca() {
+void borrarCodigoDeLaBoca() {
   boca.quitarEspecial();
   boca.mensaje("");
 }
@@ -415,11 +417,12 @@ void borrarPinDeLaBoca() {
 void quitarPin() {
   if (!codigoPar.hay()) return;
   codigoPar.quitar();
-  borrarPinDeLaBoca();
+  borrarCodigoDeLaBoca();
 }
 
-void revisarPin() {
-  if (codigoPar.vencio(millis())) borrarPinDeLaBoca();
+void revisarCodigos() {
+  if (codigoPar.vencio(millis())) borrarCodigoDeLaBoca();
+  if (codigoConfirmar.vencio(millis())) borrarCodigoDeLaBoca();
 }
 
 void verificarPin(WiFiClient &c, const char *q) {
@@ -429,7 +432,7 @@ void verificarPin(WiFiClient &c, const char *q) {
   param(q, "pin", v, sizeof(v));
   CodigoEnPantalla::Resultado r = codigoPar.probar(v);
   if (r != CodigoEnPantalla::BIEN) {
-    if (r == CodigoEnPantalla::AGOTADO) borrarPinDeLaBoca();  // demasiados intentos: hay que pedir otro
+    if (r == CodigoEnPantalla::AGOTADO) borrarCodigoDeLaBoca();  // demasiados intentos: hay que pedir otro
     if (codigoPar.fallos() == 3) ojos.expresionTemporal(ENOJADO, 2500);  // ¿quién está probando códigos?
     if (++fallosEmparejar >= 10) {
       quitarPin();
@@ -444,7 +447,7 @@ void verificarPin(WiFiClient &c, const char *q) {
     return;
   }
   fallosEmparejar = 0;
-  borrarPinDeLaBoca();
+  borrarCodigoDeLaBoca();
   boca.mensaje("\xAD" "Emparejado!", rgb565(90, 255, 160), 4000);
   ojos.expresionTemporal(FELIZ, 2000);
   cabeceras(c, 200, "application/json");
@@ -806,6 +809,46 @@ long mostrarAlerta(const Alerta &a) {
   return seg;
 }
 
+// ---- Confirmar en persona (#4) ----------------------------------------------------
+// Instalar un programa (/ota) u olvidar los equipos (/olvidar) piden, además de la llave, el
+// código que Robotito muestra en su pantalla: con solo la llave (p. ej. copiada de la red) no
+// alcanza. GET /confirmar muestra un código nuevo, que dura 2 min y admite 5 intentos, y
+// /confirmar?codigo= lo valida y abre 60 s para un /ota o un /olvidar. En dos pasos para que un
+// código malo responda su error: si viniera junto al .bin, Robotito tendría que cortar los 184 KB
+// que siguen llegando y el cliente vería un RST.
+void pedirConfirmacion(WiFiClient &c, const char *q) {
+  char v[16];
+  if (param(q, "codigo", v, sizeof(v))) {
+    CodigoEnPantalla::Resultado r = codigoConfirmar.probar(v);
+    if (r == CodigoEnPantalla::NINGUNO) { error(c, 400, "Pide un codigo nuevo con /confirmar"); return; }
+    if (r == CodigoEnPantalla::MAL) { error(c, 403, "Codigo incorrecto"); return; }
+    borrarCodigoDeLaBoca();
+    if (r == CodigoEnPantalla::AGOTADO) { error(c, 403, "Demasiados intentos: pide otro codigo con /confirmar"); return; }
+    confirmacion.empezar(millis(), 60000UL);
+    cabeceras(c, 200, "application/json");
+    c.print(F("{\"ok\":true}"));
+    return;
+  }
+  confirmacion.apagar();
+  codigoPar.quitar();  // la pantalla muestra un código a la vez
+  codigoConfirmar.nuevo(Identidad::azar(), millis(), 120000UL);
+  boca.mostrarCodigo("Codigo para confirmar:", codigoConfirmar.texto());
+  boca.mensaje("Escribe este c\xA2" "digo para confirmar", BOCA_BLANCO, 120000UL);
+  Serial.print(F("Codigo para confirmar: "));
+  Serial.println(codigoConfirmar.texto());
+  cabeceras(c, 200, "application/json");
+  c.print(F("{\"ok\":true}"));
+}
+
+// Verdadero si se confirmó en persona hace menos de 60 s; la confirmación sirve una vez. Si no,
+// ya respondió el error.
+bool confirmado(WiFiClient &c) {
+  bool si = confirmacion.corre(millis());
+  confirmacion.apagar();
+  if (!si) error(c, 403, "Confirma en persona: /confirmar muestra un codigo y /confirmar?codigo= lo valida");
+  return si;
+}
+
 void atenderAlerta(WiFiClient &c, Peticion &p, bool autorizado) {
   if (!autorizado && !llaveAlertaValida(p)) { error(c, 401, "Token invalido (cabecera X-Robotito-Token)"); return; }
   char cuerpo[MAX_ALERTA + 1];
@@ -1117,13 +1160,17 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     c.print('}');
   } else if (strcmp(ruta, "/ota") == 0) {
     if (strcmp(p.metodo, "POST") != 0) { error(c, 400, "Usa POST con el archivo .bin"); return; }
+    if (!confirmado(c)) return;
     long b = paramNum(q, "b", 1023);  // largo de cada escritura en el módulo (3 mod 4)
     recibirOTA(c, p.largo, (b == 127 || b == 255 || b == 511) ? b : 1023);
   } else if (strcmp(ruta, "/wifi/cambiar") == 0) {
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true}"));
     irAConfig = true;
+  } else if (strcmp(ruta, "/confirmar") == 0) {
+    pedirConfirmacion(c, q);
   } else if (strcmp(ruta, "/olvidar") == 0) {
+    if (!confirmado(c)) return;
     Identidad::nuevaLlave(aj.token);  // los demás equipos tendrán que emparejarse de nuevo
     almacen.guardar(aj);
     cabeceras(c, 200, "application/json");

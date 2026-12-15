@@ -151,6 +151,8 @@ uint32_t horaEpoch = 0, horaMillis = 0, ultimaHora = 0;
 
 // ---- Web (Web.ino) ----
 CodigoEnPantalla codigoPar;         // código de emparejamiento en pantalla
+CodigoEnPantalla codigoConfirmar;   // código para confirmar /ota y /olvidar en persona (#4)
+Plazo confirmacion;                 // 60 s tras validar ese código: un /ota o un /olvidar
 Plazo otroPin;                      // un código nuevo como máximo cada minuto
 // Contra quien prueba códigos: los fallos se cuentan aunque pida códigos nuevos. A los 10,
 // emparejar queda bloqueado 15 min (fijo: que nadie en la red te deje horas sin poder emparejar).
@@ -740,7 +742,7 @@ void cadaSegundo() {
   revisarReacciones();
   revisarAburrido();
   actualizarLineaEstado();
-  revisarPin();
+  revisarCodigos();
   if (qrUrl.vencio(millis())) { boca.quitarEspecial(); boca.mensaje(""); }
   // Mientras se muestra un QR, los ojos lo miran
   if (boca.hayEspecial() && ojos.aviso() == AVISO_NINGUNO) ojos.mirar(0.0f, 1.0f, 1500);
