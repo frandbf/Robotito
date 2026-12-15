@@ -1094,14 +1094,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     if (paramNum(q, "borrar", 0) == 1) historial.borrar();
     cabeceras(c, 200, "application/json");
     historial.imprimirJSON(c);
-  } else if (strcmp(ruta, "/clima") == 0) {
-    char v[16];
-    if (param(q, "alt", v, sizeof(v))) {
-      aj.altitud = v[0] ? aNumero(v) : NAN;
-      clima.setAltitudConocida(aj.altitud);
-      aj.altitud = clima.altitud();
-      if (!guardado(c)) return;
-    }
+  } else if (strcmp(ruta, "/clima") == 0) {   // la altitud se cambia en /ajustes?alt=
     cabeceras(c, 200, "application/json");
     imprimirClimaJSON(c);
   } else if (strcmp(ruta, "/i2c") == 0) {
