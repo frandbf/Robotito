@@ -591,6 +591,11 @@ long recibirArchivo(WiFiClient &c, long largo, const char *archivo, uint8_t *fir
   return recibido;
 }
 
+// Releer 184 KB del módulo WiFi sin pausa lo deja ~10 s sin atender su radio, y a veces el
+// router lo desconecta justo antes de responder (#41). Con una pausa de 3 ms por cada lectura
+// de 127 B (~4 s en total) sigue conectado.
+const uint32_t PAUSA_LECTURA_OTA_MS = 3;
+
 void recibirOTA(WiFiClient &c, long largo, long bloque) {
   ultimaOTA = ResultadoOTA();
   ultimaOTA.largo = largo;
@@ -638,6 +643,7 @@ void recibirOTA(WiFiClient &c, long largo, long bloque) {
     int n = min((long)EscritorNina::BLOQUE, largo - pos);
     EscritorNina::leer(ARCHIVO, pos, buf, n);
     crcDisco = crc32(crcDisco, buf, n);
+    delay(PAUSA_LECTURA_OTA_MS);
   }
   boca.pausarFrases(false);
   if ((long)enDisco != largo || crcDisco != crc) {
