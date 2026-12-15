@@ -15,51 +15,21 @@
 # guardó el emparejamiento (config.json), que sigue funcionando si le cambia la IP.
 
 ETIQUETA="cl.robotito.notificaciones"
-DESTINO="$HOME/Library/Application Support/Robotito"
-PLIST="$HOME/Library/LaunchAgents/$ETIQUETA.plist"
+APP="$HOME/Library/Application Support/Robotito/Robotito Avisos.app"
 LOG="$HOME/Library/Logs/robotito-notificaciones.log"
-AQUI="$(cd "$(dirname "$0")" && pwd)"
-
-launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
-
-APP="$DESTINO/Robotito Avisos.app"
+source "$(dirname "$0")/servicio.sh"
 
 if [ "$1" = "quitar" ]; then   # solo lo que arranca el servicio: config.json, la visión y el hook de Claude quedan (#9)
-  rm -f "$PLIST"
-  rm -rf "$APP"
+  quitar_servicio
   echo "Listo: ya no arranca al iniciar el Mac. El emparejamiento sigue en $DESTINO."
   exit 0
 fi
 
-mkdir -p "$DESTINO" "$HOME/Library/LaunchAgents"
+detener_servicio
+mkdir -p "$DESTINO"
 cp "$AQUI/robotito-notificaciones.py" "$DESTINO/"
-
-NUEVA=0
-if [ ! -d "$APP" ]; then   # se crea una sola vez: si se rehace, macOS pide el permiso de nuevo
-  osacompile -o "$APP" -e "do shell script \"${ROBOTITO:+ROBOTITO=$ROBOTITO }/usr/bin/python3 -u '$DESTINO/robotito-notificaciones.py' >> '$LOG' 2>&1\""
-  plutil -insert LSUIElement -bool true "$APP/Contents/Info.plist"   # sin ícono en el Dock
-  codesign --force --deep -s - "$APP" 2>/dev/null
-  NUEVA=1
-fi
-
-cat > "$PLIST" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>              <string>$ETIQUETA</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>$APP/Contents/MacOS/applet</string>
-  </array>
-  <key>RunAtLoad</key>          <true/>
-  <key>KeepAlive</key>          <true/>
-  <key>ThrottleInterval</key>   <integer>30</integer>
-</dict>
-</plist>
-EOF
-
-launchctl bootstrap "gui/$(id -u)" "$PLIST" && echo "Listo: arranca solo al iniciar el Mac (ya está corriendo)."
+crear_app "${ROBOTITO:+ROBOTITO=$ROBOTITO }/usr/bin/python3 -u '$DESTINO/robotito-notificaciones.py' >> '$LOG' 2>&1"
+registrar_servicio && echo "Listo: arranca solo al iniciar el Mac (ya está corriendo)."
 echo "Registro: $LOG"
 if [ $NUEVA -eq 1 ]; then
   echo
