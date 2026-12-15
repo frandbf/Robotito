@@ -173,7 +173,7 @@ esp_err_t enviarPagina(httpd_req_t *r) {
 }
 
 esp_err_t enviarFoto(httpd_req_t *r) {
-  if (!autorizado(r, true)) return ESP_OK;
+  if (!autorizado(r, false)) return ESP_OK;   // la llave en la URL solo sirve para el video
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { httpd_resp_send_500(r); return ESP_FAIL; }
   httpd_resp_set_type(r, "image/jpeg");
