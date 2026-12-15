@@ -418,8 +418,8 @@ def avisar(tipo, texto, app="", icono=None):
         params["ic"] = LADO_ICONO
     try:
         pedir(f"/n/{tipo}?{urllib.parse.urlencode(params)}", datos=icono)
-        etiqueta = (app + ": " if app else "") + texto
-        print(hora(), "→", tipo + ":", etiqueta, "(con ícono)" if icono else "")
+        # Sin el texto: remitentes y títulos no quedan en ~/Library/Logs (#9)
+        print(hora(), "→", tipo + (f" ({app})" if app else ""), "(con ícono)" if icono else "")
     except SinLlave:
         print(hora(), "✗ Robotito no reconoce este Mac. Ejecuta:",
               "python3 robotito-notificaciones.py emparejar")
@@ -703,6 +703,27 @@ class Chistes:
 
 VIGIA_CADA = 30
 SALUD_CSV = os.path.expanduser("~/Library/Logs/robotito-salud.csv")
+SALUD_DIAS = 30   # el CSV guarda los últimos 30 días (~2.880 filas al día) #9
+
+
+def segundos_de_fila(linea):
+    """Cuándo se anotó una fila del CSV (las que no se entienden cuentan como muy viejas)."""
+    try:
+        return time.mktime(time.strptime(linea[:19], "%Y-%m-%d %H:%M:%S"))
+    except ValueError:
+        return float("-inf")
+
+
+def podar_salud(ahora):
+    """Deja en el CSV solo el encabezado y las filas de los últimos SALUD_DIAS días."""
+    if not os.path.exists(SALUD_CSV):
+        return
+    limite = ahora - SALUD_DIAS * 86400
+    with open(SALUD_CSV) as f:
+        lineas = f.readlines()
+    with open(SALUD_CSV + ".tmp", "w") as f:
+        f.writelines(lineas[:1] + [l for l in lineas[1:] if segundos_de_fila(l) >= limite])
+    os.replace(SALUD_CSV + ".tmp", SALUD_CSV)
 EVENTOS_LOG = os.path.expanduser("~/Library/Logs/robotito-eventos.log")
 COLUMNAS = ["fecha", "responde", "ms", "mac_con_red", "version", "encendido_s", "memoria_libre",
             "memoria_min", "rssi", "lento_minuto_ms", "lento_minuto_paso", "reinicios_cuelgue",
@@ -731,6 +752,7 @@ class Vigia:
         self.encendido = None     # último tiempo encendido visto
         self.caido_desde = None   # sin respuesta desde (con el Mac con red)
         self.ultima_fila = 0
+        self.proxima_poda = time.time()   # el CSV se poda al arrancar y luego una vez al día
 
     def correr(self):
         while True:
@@ -759,6 +781,9 @@ class Vigia:
             for k in COLUMNAS[4:]:
                 fila[k] = e.get(k, "")
             fila["rescates_i2c"] = (e.get("ojos") or {}).get("rescates_i2c", "")
+        if ahora >= self.proxima_poda:
+            podar_salud(ahora)
+            self.proxima_poda = ahora + 86400
         nuevo = not os.path.exists(SALUD_CSV)
         with open(SALUD_CSV, "a") as f:
             if nuevo:
