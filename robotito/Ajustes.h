@@ -12,6 +12,8 @@
 #include <Arduino.h>
 #include <WiFiNINA.h>
 
+uint32_t crc32(uint32_t crc, const uint8_t *d, size_t n);  // Logica.h
+
 struct Ajustes {
   uint16_t version = 1;
   char ssid[33] = "";
@@ -150,7 +152,7 @@ public:
     if (!_ok) return;
     uint8_t buf[TOTAL];
     memset(buf, 0, sizeof(buf));
-    uint32_t largo = FIN_AJUSTES, crc = crc32(&a, FIN_AJUSTES);
+    uint32_t largo = FIN_AJUSTES, crc = crc32(0, (const uint8_t *)&a, FIN_AJUSTES);
     memcpy(buf, &MAGIA, 4);
     memcpy(buf + 4, &largo, 4);
     memcpy(buf + 8, &crc, 4);
@@ -177,16 +179,6 @@ private:
   static const uint32_t TOTAL = (12 + sizeof(Ajustes) + 3) & ~3UL;
   bool _ok = false;
 
-  static uint32_t crc32(const void *datos, size_t n) {
-    const uint8_t *d = (const uint8_t *)datos;
-    uint32_t c = 0xFFFFFFFFUL;
-    while (n--) {
-      c ^= *d++;
-      for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320UL & (0 - (c & 1)));
-    }
-    return ~c;
-  }
-
   // Archivos de una versión anterior del programa (más cortos): los campos nuevos quedan
   // con su valor de fábrica.
   bool leer(const char *archivo, Ajustes &a) {
@@ -199,7 +191,7 @@ private:
     memcpy(&magia, buf, 4);
     memcpy(&largo, buf + 4, 4);
     memcpy(&crc, buf + 8, 4);
-    bool bien = magia == MAGIA && largoCabe(largo, enDisco) && crc32(buf + 12, largo) == crc &&
+    bool bien = magia == MAGIA && largoCabe(largo, enDisco) && crc32(0, buf + 12, largo) == crc &&
                 ((Ajustes *)(buf + 12))->version == 1;
     if (bien) {
       Ajustes nuevo;  // valores de fábrica para lo que el archivo no traiga
