@@ -219,7 +219,9 @@ que se escribe en la página. Desde entonces ese navegador queda autorizado. As�
 red (visitas, otros equipos) puede manejarlo ni ver sus datos. *Ajustes → Olvidar equipos*
 desautoriza a todos (habrá que emparejar de nuevo).
 
-Contra quien intente adivinar el código: cada uno admite 5 intentos, y tras 10 fallos en total
+Contra quien intente adivinar el código: Robotito da un código nuevo como máximo cada minuto
+(si se pide antes, sigue el mismo o responde 429 con los segundos que faltan), cada uno admite
+5 intentos, y tras 10 fallos en total
 (aunque se pidan códigos nuevos) emparejar queda bloqueado 15 minutos, con la cara furiosa y un
 aviso en la boca. Cada bloqueo siguiente dura el doble, hasta 4 horas; un emparejamiento correcto
 vuelve a la normalidad.
