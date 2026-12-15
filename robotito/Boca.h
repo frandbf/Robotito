@@ -340,12 +340,11 @@ public:
   }
 
   // Código de emparejamiento en grande ("482 913")
-  void mostrarCodigo(const char *codigo) {
+  void mostrarCodigo(const char *t, const char *codigo) {  // t: "Codigo para emparejar:"...
     _especial = ESP_CODIGO;
     _tft.fillRect(0, ZONA_Y, 320, ZONA_H, BOCA_NEGRO);
     _tft.setTextSize(2);
     _tft.setTextColor(BOCA_GRIS, BOCA_NEGRO);
-    const char *t = "Codigo para emparejar:";
     _tft.setCursor(160 - (int)strlen(t) * 6, 30);
     _tft.print(t);
     _tft.setTextSize(6);

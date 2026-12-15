@@ -246,7 +246,9 @@ Pestaña **Ajustes**:
    Con arduino-cli: `arduino-cli compile --profile nano_33_iot --output-dir robotito/build robotito`.
    Para que `salud` traduzca los cuelgues, guarda una copia del `.elf` con su versión:
    `cp robotito/build/robotito.ino.elf robotito/build/robotito-<versión>.elf`.
-2. En su página: *Ajustes → Actualizar programa* → elige el `.bin`.
+2. En su página: *Ajustes → Actualizar programa* → elige el `.bin`. Robotito muestra un código de
+   6 números en su pantalla: escríbelo cuando la página lo pida. Así, alguien que consiga la llave
+   desde la red no puede instalarle otro programa sin estar frente a él.
 3. Tarda ~25 s en subir y ~40 s en instalarse; luego vuelve solo con la versión nueva. Los
    ajustes, el WiFi y los equipos emparejados se conservan.
 
@@ -304,12 +306,13 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /estado` | Expresión, versión, fps, hora, memoria libre, estado de cada ojo y del bus I2C, clima |
 | `GET /diag` · `GET /i2c` | Diagnóstico: último reinicio/cuelgue y pantallas detectadas en cada bus (`limite`: si cada bus tiene activo el corte a los 25 ms con SCL en bajo) |
 | `GET /historial[?borrar=1]` | Últimos 20 reinicios: causa, paso donde se trabó, hora, tiempo encendido, memoria mínima, WiFi |
-| `POST /ota` | Actualización: el `.bin` en el cuerpo |
+| `GET /confirmar` · `?codigo=123456` | Confirmar en persona `/ota` y `/olvidar`: sin `codigo` muestra en la pantalla un código de 6 números (dura 2 min, 5 intentos); con él lo valida, y durante 60 s se permite un `/ota` o un `/olvidar` |
+| `POST /ota` | Actualización: el `.bin` en el cuerpo, después de `/confirmar?codigo=` |
 | `GET /imu` · `GET /imu/calibrar` | Sensor de movimiento: aceleración, giro, inclinación y ms quieto. `calibrar` toma como cero la posición actual (déjalo quieto) |
 | `GET /imu/eje?paso=x` · `?paso=y` | Asistente de inclinación: inclínalo a tu derecha (`x`) y luego hacia adelante (`y`); queda guardado. `400` si casi no se movió |
 | `GET /almacen` | Archivos en la memoria del módulo WiFi. `?medir=1` mide el espacio libre (~25 s); `?limpiar=1` borra los que quedaron de pruebas (nunca los ajustes ni el historial) |
 | `GET /ota/ultima` | Cómo terminó la última actualización por WiFi: `motivo` (`ok`, `se corto la conexion`, `20 s sin datos`…), bytes recibidos, segundos y la escritura más lenta del módulo WiFi. `POST /ota?b=127` cambia el tamaño de cada escritura (127, 255, 511 o 1023, el normal) |
-| `GET /wifi/cambiar` · `/olvidar` · `/reiniciar` | Modo configuración · desautorizar equipos · reiniciar |
+| `GET /wifi/cambiar` · `/olvidar` · `/reiniciar` | Modo configuración · desautorizar equipos (después de `/confirmar?codigo=`) · reiniciar |
 
 ### Avisos desde el Mac (email, Slack, mensajes)
 

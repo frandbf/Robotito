@@ -2,7 +2,8 @@
 # Mide los caminos lentos de Robotito con el robot encendido en la red: p50 y p90 de varias corridas.
 #
 #   herramientas/medir.sh                       página, /estado, /n/email y reinicio
-#   herramientas/medir.sh --ota robotito.bin    además, la actualización por WiFi (instala ese .bin)
+#   herramientas/medir.sh --ota robotito.bin    además, la actualización por WiFi (instala ese .bin;
+#                                               pide el código de la pantalla en cada una)
 #   herramientas/medir.sh -n 30                 más corridas de los caminos rápidos (por defecto 20)
 #
 # Toma la IP y la llave de ~/Library/Application Support/Robotito/config.json (o de las variables
@@ -17,7 +18,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     -n) N=$2; shift 2 ;;
     --ota) BIN=$2; shift 2 ;;
-    *) sed -n '2,11p' "$0"; exit 2 ;;
+    *) sed -n '2,12p' "$0"; exit 2 ;;
   esac
 done
 
@@ -62,6 +63,9 @@ done | resumen "Reinicio hasta que /hola responde"
 if [ -n "$BIN" ]; then
   OTA=$(mktemp); FALLAS=0
   for i in $(seq "$N_OTA"); do
+    pedir "$URL/confirmar" >/dev/null  # Robotito muestra un código: se confirma en persona (#4)
+    read -r -p "OTA $i: escribe el código que muestra Robotito: " CODIGO </dev/tty
+    pedir "$URL/confirmar?codigo=${CODIGO//[^0-9]/}" >/dev/null
     t0=$(ahora)
     r=$(curl -s -m 300 -o /dev/null -w '%{http_code} %{time_total}' -H "X-Robotito-Token: $LLAVE" \
           -H "Content-Type: application/octet-stream" --data-binary @"$BIN" "$URL/ota")

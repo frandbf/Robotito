@@ -571,3 +571,19 @@ PRUEBA(icono_gota_a_gota_se_corta_a_tiempo) {
   uint32_t espero = falso::ms - ENCENDIDO;
   VERDAD(espero >= 3000 && espero < 3000 + 1900);
 }
+
+// ---- El código en grande muestra el título que se le pide (#4) ----------------------
+static uint64_t huellaCodigo(const char *titulo) {
+  static Adafruit_ST7789 tft;
+  falso::ms = DIA_1;
+  Boca b(tft, -1);
+  falso::huella = 14695981039346656037ULL;
+  b.mostrarCodigo(titulo, "123 456");
+  return falso::huella;
+}
+
+PRUEBA(boca_muestra_el_titulo_del_codigo_que_se_le_pide) {
+  IGUAL(huellaCodigo("Codigo para confirmar:"), huellaCodigo("Codigo para confirmar:"));
+  VERDAD(huellaCodigo("Codigo para confirmar:") != huellaCodigo("Codigo para emparejar:"));
+  VERDAD(huellaCodigo("Codigo:") != huellaCodigo("Codigo para emparejar:"));
+}
