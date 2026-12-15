@@ -22,7 +22,7 @@ que Robotito muestra en su pantalla y guarda la llave en
 ~/Library/Application Support/Robotito/config.json. Sin llave, Robotito no acepta avisos.
 """
 import os, re, sys, json, time, random, socket, sqlite3, plistlib, struct, subprocess, tempfile, threading, unicodedata
-import datetime, urllib.error, urllib.parse, urllib.request
+import collections, datetime, urllib.error, urllib.parse, urllib.request
 
 CONFIG = os.path.expanduser("~/Library/Application Support/Robotito/config.json")
 
@@ -163,6 +163,35 @@ def sin_acceso(e):
     return ("macOS no me deja leer las notificaciones (" + str(e) + ").\n"
             "Abre Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco,\n"
             "activa la app desde donde lo ejecutas (Terminal o 'Robotito Avisos').")
+
+
+# rec_id es INTEGER PRIMARY KEY sin AUTOINCREMENT: si cierras la notificación más reciente, la
+# siguiente reusa su número. Por eso se lee desde un poco antes del último visto y se descarta
+# por uuid lo que ya se vio (#9).
+MARGEN_REC_ID = 50
+
+
+def vistos_nuevos():
+    """Los uuid ya vistos: recuerda los últimos 200."""
+    return collections.deque(maxlen=4 * MARGEN_REC_ID)
+
+
+def leer_nuevas(bd, ultimo, vistos):
+    """Las notificaciones que aún no se vieron, y el rec_id más alto visto. Con ultimo=None (al
+    arrancar) parte del más alto y las que ya estaban solo se marcan como vistas."""
+    tope = bd.execute("select coalesce(max(rec_id), 0) from record").fetchone()[0]
+    ultimo = tope if ultimo is None else min(ultimo, tope)   # si se borraron las más recientes, sus números vuelven a usarse
+    filas = bd.execute(
+        "select r.rec_id, r.uuid, a.identifier, r.data from record r join app a using(app_id) "
+        "where r.rec_id > ? order by r.rec_id", (ultimo - MARGEN_REC_ID,)).fetchall()
+    nuevas = []
+    for rec_id, uuid, bundle, datos in filas:
+        ultimo = max(ultimo, rec_id)
+        if uuid in vistos:
+            continue
+        vistos.append(uuid)
+        nuevas.append((bundle, datos))
+    return nuevas, ultimo
 
 
 FALLOS_BD_MAX = 30  # vueltas seguidas sin poder leer la base (1 min): sale y launchd lo reinicia (#9)
@@ -925,7 +954,8 @@ def main():
         sys.exit("No encontré la base de notificaciones de macOS.")
     try:
         bd = conectar()
-        ultimo = bd.execute("select coalesce(max(rec_id), 0) from record").fetchone()[0]
+        vistos = vistos_nuevos()
+        _, ultimo = leer_nuevas(bd, None, vistos)   # las que ya estaban no avisan
     except sqlite3.Error as e:
         sys.exit(sin_acceso(e))
 
@@ -955,9 +985,7 @@ def main():
             hora_enviada = time.time()
         try:
             with conectar() as bd:   # conexión nueva cada vez: así ve lo último que escribió macOS
-                filas = bd.execute(
-                    "select r.rec_id, a.identifier, r.data from record r join app a using(app_id) "
-                    "where r.rec_id > ? order by r.rec_id", (ultimo,)).fetchall()
+                filas, ultimo = leer_nuevas(bd, ultimo, vistos)
         except sqlite3.Error as e:
             fallos_bd += 1
             if fallos_bd == 1:
@@ -967,8 +995,7 @@ def main():
             continue
         fallos_bd = 0
         nuevo = None
-        for rec_id, bundle, datos in filas:
-            ultimo = max(ultimo, rec_id)
+        for bundle, datos in filas:
             bundle = bundle or ""
             app = bundle.lower()
             if app in IGNORAR or app.startswith(IGNORAR_PREFIJOS):
