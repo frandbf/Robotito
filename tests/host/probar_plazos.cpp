@@ -9,11 +9,36 @@
 #else
 #pragma GCC diagnostic ignored "-Wextra"  // g++: "enumerated and non-enumerated type" en Ojos.h
 #endif
+#include <math.h>
+// sinf, cosf y expf propios, solo con sumas y multiplicaciones en float: cada libm redondea a su
+// manera y la huella tiene que dar lo mismo en el Mac, en Linux y con Mull. (sqrtf, floorf, fmodf,
+// fabsf y lroundf son exactos en todas.)
+static float huellaSin(float x) {
+  const float DOS_PI = 6.28318530718f;
+  x -= floorf(x / DOS_PI + 0.5f) * DOS_PI;  // -pi..pi
+  float x2 = x * x;
+  return x * (1 + x2 * (-1 / 6.0f + x2 * (1 / 120.0f + x2 * (-1 / 5040.0f + x2 * (1 / 362880.0f + x2 * (-1 / 39916800.0f))))));
+}
+static float huellaCos(float x) { return huellaSin(x + 1.57079632679f); }
+static float huellaExp(float x) {
+  float n = floorf(x * 1.44269504089f + 0.5f), r = x - n * 0.69314718056f;
+  float p = 1 + r * (1 + r * (0.5f + r * (1 / 6.0f + r * (1 / 24.0f + r * (1 / 120.0f + r / 720.0f)))));
+  return ldexpf(p, (int)n);
+}
+#define sinf huellaSin
+#define cosf huellaCos
+#define expf huellaExp
 #define private public
 #include "../../robotito/Boca.h"
 #undef private
 #pragma GCC diagnostic pop
 #include "prueba.h"
+
+// Huellas del guion del final del archivo. Las de #29 son iguales a las de main salvo por el
+// remate del chiste, que ahora aparece hasta 1 ms antes (main sumaba "| 1" al plazo).
+static const uint64_t HUELLA_DIA_1 = 0x1bd2d18b9e220897ULL;
+static const uint64_t HUELLA_2_31 = 0x089f14568563e975ULL;
+static const uint64_t HUELLA_CLASICO = 0x1167b09b9af75c52ULL;
 
 static const uint32_t DIA_1 = 86400000UL;             // un día encendido: todo andaba bien
 static const uint32_t DIA_25 = 0x80000000UL + 60000;  // pasado 2^31 ms (24,8 días)
@@ -34,7 +59,7 @@ static int cambiosDeMirada(Ojos &o, uint32_t ms) {
 static int miradaTrasEncender(uint32_t desde) {
   static Adafruit_SSD1306 izq, der;
   falso::ms = desde;
-  srand(7);
+  randomSeed(7);
   Ojos o(izq, der);
   o.setExpresion(ESPERANDO);
   return cambiosDeMirada(o, 30000);
@@ -104,6 +129,34 @@ PRUEBA(plazo_vence_una_sola_vez_y_se_apaga) {
   VERDAD(!p.vencio(0x00000101UL));
 }
 
+PRUEBA(plazo_terminado_vence_en_la_proxima_consulta) {
+  Plazo p;
+  p.empezar(500, 100000);
+  p.terminar();
+  VERDAD(!p.corre(500));
+  VERDAD(p.cumplido(500));
+  VERDAD(!p.corre(501));
+  VERDAD(p.cumplido(501));
+  VERDAD(p.vencio(501));
+  Plazo q;
+  q.terminar();  // si no estaba activo, sigue sin estarlo
+  VERDAD(!q.vencio(1));
+}
+
+PRUEBA(plazo_cumplido_no_lo_apaga_y_falta_cuenta_hacia_atras) {
+  Plazo p;
+  p.empezar(0xFFFFFF00UL, 0x200);
+  IGUAL(p.falta(0xFFFFFF00UL), 0x200);
+  IGUAL(p.falta(0x00000050UL), 0xB0);
+  VERDAD(!p.cumplido(0x000000FFUL));
+  VERDAD(p.cumplido(0x00000100UL));
+  VERDAD(p.cumplido(0x00000100UL));
+  IGUAL(p.falta(0x00000100UL), 0);
+  IGUAL(p.falta(0x00000300UL), 0);
+  p.apagar();
+  VERDAD(!p.cumplido(0x00000200UL));
+}
+
 PRUEBA(plazo_apagado_deja_de_correr) {
   Plazo p;
   p.empezar(500, 1000);
@@ -124,7 +177,7 @@ static void correr(Ojos &o, uint32_t ms) {
 PRUEBA(ojos_esperando_sostienen_cada_mirada_entre_1_2_y_4_s) {
   for (uint32_t desde : {DIA_1, DIA_25}) {
     falso::ms = desde;
-    srand(3);
+    randomSeed(3);
     Ojos o(ojoIzq, ojoDer);
     o.setExpresion(ESPERANDO);
     int cambios = cambiosDeMirada(o, 60000);
@@ -146,7 +199,7 @@ PRUEBA(ojos_cambiar_de_expresion_suelta_la_mirada_al_tiro) {
 PRUEBA(ojos_miran_donde_les_piden_y_luego_se_sueltan) {
   for (uint32_t desde : {DIA_1, DIA_25}) {
     falso::ms = desde;
-    srand(5);
+    randomSeed(5);
     Ojos o(ojoIzq, ojoDer);
     o.setExpresion(ESPERANDO);
     o.mirar(1.0f, 0.0f, 2000);
@@ -168,7 +221,7 @@ static int conMicrosaltos(Ojos &o, int cuadros) {
 
 PRUEBA(ojos_hacen_microsaltos_solo_si_estan_libres_y_despiertos) {
   falso::ms = DIA_1;
-  srand(11);
+  randomSeed(11);
   Ojos o(ojoIzq, ojoDer);
   o.setExpresion(ESPERANDO);
   VERDAD(conMicrosaltos(o, 300) > 100);
@@ -186,7 +239,7 @@ PRUEBA(ojos_con_aviso_miran_abajo_y_echan_vistazos) {
   for (unsigned semilla = 13; semilla < 18; semilla++)
   for (uint32_t desde : {DIA_1, DIA_25}) {
     falso::ms = desde;
-    srand(semilla);
+    randomSeed(semilla);
     Ojos o(ojoIzq, ojoDer);
     o.setExpresion(ESPERANDO);
     o.avisar(AVISO_EMAIL, 120000);
@@ -206,7 +259,7 @@ PRUEBA(ojos_con_aviso_miran_abajo_y_echan_vistazos) {
 PRUEBA(ojos_pensando_van_de_un_lado_a_otro_cada_2_a_4_5_s) {
   for (uint32_t desde : {DIA_1, DIA_25}) {
     falso::ms = desde;
-    srand(17);
+    randomSeed(17);
     Ojos o(ojoIzq, ojoDer);
     o.setExpresion(PENSANDO);
     int lado = o._ladoPensar, vueltas = 0;
@@ -217,4 +270,93 @@ PRUEBA(ojos_pensando_van_de_un_lado_a_otro_cada_2_a_4_5_s) {
     VERDAD(vueltas >= 60000 / 4500);
     VERDAD(vueltas <= 60000 / 2000 + 1);
   }
+}
+
+// ---- Huella: lo que dibujan ojos y boca en 200 s de uso -----------------------
+// Corre un guion fijo (misma semilla) y mezcla cada llamada de dibujo. Si una unión o un arreglo
+// cambia lo que hace Robotito, cambia la huella. Para actualizarla a propósito: correr las pruebas y
+// copiar el valor que imprime esta prueba al fallar.
+
+static uint64_t huellaDelGuion(uint32_t desde, uint8_t estilo) {
+  static Adafruit_SSD1306 izq, der;
+  static Adafruit_ST7789 tft;
+  falso::ms = desde;
+  randomSeed(2024);
+  falso::huella = 14695981039346656037ULL;
+  Ojos o(izq, der);
+  Boca b(tft, -1);
+  o.begin();
+  b.begin();
+  o.setEstilo(estilo);
+  b.setEstilo(estilo);
+  o.setExpresion(ESPERANDO);
+  uint32_t t = 0;
+  bool bocaQuieta = false;  // la boca deja de actualizarse (como con las frases en pausa)
+  auto hastaMs = [&](uint32_t fin) {
+    for (; t < fin; t += 20) {
+      falso::ms += 20;
+      if (o.actualizar()) { izq.display(); der.display(); }
+      if (!bocaQuieta) b.actualizar(o.expresion(), b.hablando(), o.aviso());
+      if (b.tomarRemate()) o.expresionTemporal(RISA, 2000);
+      falso::mezclar(o.expresion());
+      falso::mezclar(o.ocupado());
+      falso::mezclar(o.aviso());
+      falso::mezclar(b.hablando());
+    }
+  };
+  auto hasta = [&](uint32_t s) { hastaMs(s * 1000); };
+  hasta(2);   b.mensaje("Hola", BOCA_BLANCO, 3000); b.hablar(1500);
+  hasta(6);   o.avisar(AVISO_EMAIL, 8000); b.aviso(AVISO_EMAIL, "Correo nuevo", 8000);
+  hasta(10);  o.quitarAviso();
+  hasta(16);  o.expresionTemporal(FELIZ, 3000);
+  hasta(17);  o.expresionTemporal(SORPRENDIDO, 2000);
+  hasta(25);  o.iniciarSecuencia("idea");
+  hasta(40);  o.setExpresion(DURMIENDO);
+  hasta(80);  o.expresionTemporal(SORPRENDIDO, 2000);
+  hasta(85);  o.setAuto(true);
+  hasta(145); o.setAuto(false); o.expresionTemporal(FELIZ, 5000);
+  hasta(146); o.setExpresion(TRISTE);
+  hasta(150); o.avisar(AVISO_CHISTE, b.chiste("Que hace una abeja en el gimnasio?", "Zumba"));
+  hasta(170); b.mensaje("Sin fin", BOCA_BLANCO, 0);
+  hasta(175); o.setExpresion(PENSANDO);
+  hasta(176); o.mirar(0.5f, -0.5f, 1500);
+  hasta(185); o.setExpresion(CANSADO);
+  hasta(200); o.avisar(AVISO_ERROR, 6000); b.aviso(AVISO_ERROR, "Fallo", 6000);
+  hasta(202); o.quitarAviso();                        // vuelve ya a la cara de antes
+  hasta(204); o.expresionTemporal(FELIZ, 4000);
+  hasta(205); o.iniciarSecuencia("despertar");        // la secuencia anula la temporal
+  hasta(220); o.setAuto(true); o.expresionTemporal(SORPRENDIDO, 10000);  // sin cambios automáticos
+  hasta(240); o.setAuto(false);
+  b.mensaje("Largo", BOCA_BLANCO, 20000);
+  hasta(242); b.mensaje("Sin plazo", BOCA_BLANCO, 0); // ya no vence a los 20 s
+  hasta(265); b.chiste("Pregunta muy larga para que tarde en pasar por la pantalla", "Remate");
+  hasta(266); b.mensaje("Otro", BOCA_BLANCO, 0);      // el remate pendiente ya no aparece
+  hasta(280); o.avisar(AVISO_EXITO, 10000); b.aviso(AVISO_EXITO, "Listo", 10000);
+  hasta(281); o.expresionTemporal(GUINO, 1000);       // una cara más corta que el aviso
+  hasta(283); o.quitarAviso();                        // con la temporal ya terminada
+  { uint32_t d = b.chiste("Corto?", "Si"); o.avisar(AVISO_CHISTE, d + 8000);  // la carita sigue después
+    hastaMs(t + d + 6000); }
+  { uint32_t d = b.chiste("Y si la boca se queda quieta?", "Nada"); bocaQuieta = true;
+    hastaMs(t + d + 500); bocaQuieta = false; hastaMs(t + 3000); }  // al volver, el remate ya no
+  hasta(t / 1000 + 1); o.setExpresion(DURMIENDO);
+  while (t < 400000 && o._apTgt[0] < 0.4f) hastaMs(t + 20);  // espera un cabeceo
+  o.expresionTemporal(SORPRENDIDO, 1500);             // despierta a medio cabeceo
+  uint32_t s = t / 1000 + 3;
+  hasta(s); o.setExpresion(DURMIENDO);
+  hasta(s + 25);
+  return falso::huella;
+}
+
+static void comparar(uint64_t h, uint64_t esperada, const char *cuando) {
+  if (h == esperada) return;
+  char m[160];
+  snprintf(m, sizeof(m), "huella %s: 0x%016llxULL, se esperaba 0x%016llxULL", cuando, (unsigned long long)h,
+           (unsigned long long)esperada);
+  falla(__FILE__, __LINE__, m);
+}
+
+PRUEBA(ojos_y_boca_hacen_lo_mismo_que_antes) {
+  comparar(huellaDelGuion(DIA_1, ESTILO_DIBUJO), HUELLA_DIA_1, "día 1");
+  comparar(huellaDelGuion(DIA_1, ESTILO_CLASICO), HUELLA_CLASICO, "día 1, ojos clásicos");
+  comparar(huellaDelGuion(0x80000000UL - 150000, ESTILO_DIBUJO), HUELLA_2_31, "al pasar 2^31");
 }

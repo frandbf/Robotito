@@ -209,11 +209,13 @@ public:
     _msg[sizeof(_msg) - 1] = '\0';
     _detalle[0] = '\0';
     _modoLetrero = false;
-    _revelarEn = _risaDesde = 0;
+    _revelar.apagar();
+    _risaDesde = 0;
     _remateListo = false;
     _msgColor = color;
     _msgActivo = _msg[0] != '\0';
-    _msgHasta = ms ? millis() + ms : 0;
+    if (ms) _msgDura.empezar(millis(), ms);
+    else _msgDura.apagar();
     if (_frasesPausadas) dibujarTextos(millis());  // durante el arranque se pinta al tiro
   }
 
@@ -250,7 +252,7 @@ public:
     uint32_t total = revelar + msLeer(strlen(remate), 5000) + 3000;
     mensaje(pregunta, COLOR_AVISO[AVISO_CHISTE], total);
     empezarLetrero(remate);
-    _revelarEn = (_letreroInicio + revelar) | 1;  // 0 = no hay remate pendiente
+    _revelar.empezar(_letreroInicio, revelar);
     return total;
   }
 
@@ -424,12 +426,12 @@ private:
   bool _modoLetrero = false;    // título + detalle en dos líneas que avanzan (alerta o chiste)
   uint32_t _letreroInicio = 0, _inicio2 = 0;  // cuándo empezó a avanzar cada línea
   int _paso1 = -1, _paso2 = -1;  // posición del letrero ya dibujada en cada línea
-  uint32_t _revelarEn = 0;      // chiste: cuándo aparece el remate (0 = ya apareció o no hay)
+  Plazo _revelar;               // chiste: cuándo aparece el remate (apagado: ya apareció o no hay)
   uint32_t _risaDesde = 0;      // chiste: cuándo apareció el remate (la carita se ríe)
   bool _remateListo = false;
   uint16_t _msgColor = BOCA_BLANCO;
   bool _msgActivo = false;
-  uint32_t _msgHasta = 0;
+  Plazo _msgDura;               // apagado: el mensaje queda hasta que llegue otro
   char _msgMostrado[53] = "\x01";  // distinto de cualquier texto: fuerza el primer dibujo
   uint16_t _msgColorMostrado = 0;
   bool _frasesPausadas = true;
@@ -1101,13 +1103,13 @@ private:
   }
 
   void dibujarTextos(uint32_t now) {
-    if (_msgActivo && _msgHasta != 0 && (int32_t)(now - _msgHasta) >= 0) {
+    if (_msgActivo && _msgDura.vencio(now)) {
       _msgActivo = _modoLetrero = false;
       _detalle[0] = '\0';
-      _revelarEn = _risaDesde = 0;
+      _revelar.apagar();
+      _risaDesde = 0;
     }
-    if (_revelarEn && (int32_t)(now - _revelarEn) >= 0) {  // chiste: ahora el remate
-      _revelarEn = 0;
+    if (_revelar.vencio(now)) {  // chiste: ahora el remate
       _risaDesde = now;
       _inicio2 = now;
       _paso2 = -1;
@@ -1116,7 +1118,7 @@ private:
 
     if (_msgActivo && _modoLetrero) {            // alerta o chiste: dos líneas
       lineaLetrero(Y_MSG, _msg, _paso1, now, _msgColor, _letreroInicio);
-      lineaLetrero(Y_MSG + 20, _revelarEn ? "" : _detalle, _paso2, now, BOCA_BLANCO, _inicio2);
+      lineaLetrero(Y_MSG + 20, _revelar.activo() ? "" : _detalle, _paso2, now, BOCA_BLANCO, _inicio2);
     } else {
       dibujarMensaje(now);
     }

@@ -162,9 +162,8 @@ public:
     uint32_t now = millis();
     _ultimoFrame = now;
     _inicioFps = now;
-    _proxParpadeo = now + 1500;
+    _esperaParpadeo.empezar(now, 1500);
     _mirada.empezar(now, 1000);
-    _proxAuto = now + 8000;
   }
 
   // ---- API pública -------------------------------------------------------
@@ -172,7 +171,7 @@ public:
   // Cambia la expresión (y cancela cualquier secuencia en curso).
   void setExpresion(Expresion e) {
     _sec = SEC_NINGUNA;
-    _tempHasta = 0;
+    _temporal.apagar();
     _aviso = AVISO_NINGUNO;
     aplicar(e);
   }
@@ -188,7 +187,7 @@ public:
     };
     expresionTemporal(CARA[a], ms);
     _aviso = a;
-    _avisoHasta = millis() + ms;
+    _avisoDura.empezar(millis(), ms);
     // Primero mira bien hacia abajo, al ícono en la pantalla de la boca, y se queda ahí un rato
     _manualX = 0;
     _manualY = ABAJO_AVISO;
@@ -198,8 +197,7 @@ public:
   void quitarAviso() {
     if (_aviso == AVISO_NINGUNO) return;
     _aviso = AVISO_NINGUNO;
-    _avisoHasta = 0;
-    if (_tempHasta != 0) _tempHasta = millis();  // vuelve ya a la expresión previa
+    _temporal.terminar();  // vuelve ya a la expresión previa
   }
 
   Aviso aviso() const { return _aviso; }
@@ -215,14 +213,14 @@ public:
   // Muestra una expresión por un rato y luego vuelve a la que tenía.
   void expresionTemporal(Expresion e, uint32_t ms) {
     // Si dormía, lo que lo interrumpe (un aviso, una reacción) lo despierta: no vuelve a dormirse al terminar
-    if (_tempHasta == 0) _exprPrevia = (_expr == DURMIENDO) ? ESPERANDO : _expr;
+    if (!_temporal.activo()) _exprPrevia = (_expr == DURMIENDO) ? ESPERANDO : _expr;
     _sec = SEC_NINGUNA;
     aplicar(e);
-    _tempHasta = millis() + ms;
+    _temporal.empezar(millis(), ms);
   }
 
   // true mientras corre una secuencia o una expresión temporal
-  bool ocupado() const { return _sec != SEC_NINGUNA || _tempHasta != 0; }
+  bool ocupado() const { return _sec != SEC_NINGUNA || _temporal.activo(); }
 
   // Inicia una secuencia por nombre. Devuelve false si no existe.
   bool iniciarSecuencia(const String &nombre, uint8_t pasoInicial = 0) {
@@ -230,7 +228,7 @@ public:
       if (nombre.equalsIgnoreCase(NOMBRES_SECUENCIA[i])) {
         _sec = (Secuencia)i;
         _secPaso = pasoInicial;
-        _tempHasta = 0;
+        _temporal.apagar();
         _aviso = AVISO_NINGUNO;
         entrarPaso(millis());
         return true;
@@ -266,10 +264,10 @@ public:
     _mascaraParpadeo = mascara;
     _inicioParpadeo = now;
     if (mascara == 3 && random(100) < 18) {
-      _proxParpadeo = now + 300;  // a veces, doble parpadeo
+      _esperaParpadeo.empezar(now, 300);  // a veces, doble parpadeo
     } else {
       uint32_t factor = (_expr == CANSADO) ? 2 : 1;
-      _proxParpadeo = now + random(2200, 6000) / factor;
+      _esperaParpadeo.empezar(now, random(2200, 6000) / factor);
     }
   }
 
@@ -280,7 +278,7 @@ public:
 
   void setAuto(bool on) {
     _auto = on;
-    _proxAuto = millis() + 6000;
+    _esperaAuto.empezar(millis(), 6000);
   }
   bool autoModo() const { return _auto; }
 
@@ -294,27 +292,24 @@ public:
     _ultimoFrame = now;
     contarFps(now);
 
-    if (_aviso != AVISO_NINGUNO && (int32_t)(now - _avisoHasta) >= 0) _aviso = AVISO_NINGUNO;
-    if (_tempHasta != 0 && (int32_t)(now - _tempHasta) >= 0) {
-      _tempHasta = 0;
-      aplicar(_exprPrevia);
-    }
+    if (_aviso != AVISO_NINGUNO && !_avisoDura.corre(now)) _aviso = AVISO_NINGUNO;
+    if (_temporal.vencio(now)) aplicar(_exprPrevia);
     if (_sec != SEC_NINGUNA) {
       avanzarSecuencia(now);
-    } else if (_tempHasta == 0 && _auto && (int32_t)(now - _proxAuto) >= 0) {
+    } else if (!_temporal.activo() && _auto && !_esperaAuto.corre(now)) {
       // Solo las tranquilas (nada de ko, llorando, furioso... sin motivo)
       static const Expresion AUTO[] = {ESPERANDO, PENSANDO, FELIZ, SORPRENDIDO, CONFUNDIDO, GUINO, ENAMORADO,
                                        RISA, EMOCIONADO, TIMIDO, CONCENTRADO, ABURRIDO, ESCEPTICO};
       Expresion e;
       do { e = AUTO[random(sizeof(AUTO) / sizeof(AUTO[0]))]; } while (e == _expr);
       aplicar(e);
-      _proxAuto = now + random(6000, 12000);
+      _esperaAuto.empezar(now, random(6000, 12000));
     }
 
     comportamiento(now);
     microsaltos(now);
 
-    if (parpadeaSolo() && (int32_t)(now - _proxParpadeo) >= 0) {
+    if (parpadeaSolo() && !_esperaParpadeo.corre(now)) {
       bool puedeGuinar = (_expr == ESPERANDO || _expr == FELIZ);
       parpadear(puedeGuinar && random(100) < 6 ? (uint8_t)random(1, 3) : 3);
     }
@@ -348,7 +343,7 @@ public:
       dc.bCur += (dt2.bCur - dc.bCur) * kLid;
       dc.bTh += (dt2.bTh - dc.bTh) * kLid;
 
-      bool dormirLento = (_expr == DURMIENDO && _finCabeceo == 0);
+      bool dormirLento = (_expr == DURMIENDO && !_cabeceo.activo());
       float kAp = min(1.0f, dt * (dormirLento ? 1.2f : 12.0f));
       _apCur[i] += (_apTgt[i] - _apCur[i]) * kAp;
     }
@@ -413,25 +408,25 @@ private:
   uint32_t _ultimoFrame = 0;
   uint32_t _inicioExpr = 0;
   Plazo _mirada;  // cuánto sostiene la mirada actual (apagado: toca mirar a otro lado)
-  uint32_t _proxMicro = 0;
-  uint32_t _proxParpadeo = 0;
+  Plazo _esperaMicro;
+  Plazo _esperaParpadeo;
   uint32_t _inicioParpadeo = 0;
   bool _parpadeando = false;
   uint8_t _mascaraParpadeo = 3;
-  uint32_t _proxCabeceo = 0, _finCabeceo = 0;
+  Plazo _esperaCabeceo, _cabeceo;  // cuándo cabecea dormido, y cuánto dura el cabeceo
   bool _auto = false;
-  uint32_t _proxAuto = 0;
+  Plazo _esperaAuto;
   int8_t _ladoPensar = 1;
 
   Expresion _exprPrevia = ESPERANDO;
-  uint32_t _tempHasta = 0;
+  Plazo _temporal;  // expresión temporal: al vencer vuelve a _exprPrevia
 
   Aviso _aviso = AVISO_NINGUNO;
-  uint32_t _avisoHasta = 0;
+  Plazo _avisoDura;
 
   Secuencia _sec = SEC_NINGUNA;
   uint8_t _secPaso = 0;
-  uint32_t _secFinPaso = 0;
+  Plazo _paso;  // cuánto dura el paso actual de la secuencia
 
   uint16_t _cambios = 0;
   uint16_t _frames = 0;
@@ -447,7 +442,7 @@ private:
     _cambios++;
     _inicioExpr = now;
     _mirada.apagar();
-    _finCabeceo = 0;
+    _cabeceo.apagar();
 
     const FormaOjo base = {64, 48, 12, 0, 0, 0, 0};
     _tgt[0] = base;
@@ -464,7 +459,7 @@ private:
         break;
       case DURMIENDO:
         _apTgt[0] = _apTgt[1] = 0.06f;
-        _proxCabeceo = now + random(5000, 9000);
+        _esperaCabeceo.empezar(now, random(5000, 9000));
         break;
       case FELIZ:
         _tgt[0].parpadoInf = _tgt[1].parpadoInf = 26;
@@ -643,12 +638,12 @@ private:
     if (p.ms == 0) {
       _sec = SEC_NINGUNA;  // último paso: la secuencia termina aquí
     } else {
-      _secFinPaso = now + p.ms;
+      _paso.empezar(now, p.ms);
     }
   }
 
   void avanzarSecuencia(uint32_t now) {
-    if ((int32_t)(now - _secFinPaso) < 0) return;
+    if (_paso.corre(now)) return;
     _secPaso++;
     entrarPaso(now);
   }
@@ -691,11 +686,11 @@ private:
   }
 
   void microsaltos(uint32_t now) {
-    if ((int32_t)(now - _proxMicro) < 0) return;
+    if (_esperaMicro.corre(now)) return;
     bool quieto = (_expr == DURMIENDO) || _manual.corre(now);
     _microX = quieto ? 0 : random(-15, 16) / 10.0f;
     _microY = quieto ? 0 : random(-10, 11) / 10.0f;
-    _proxMicro = now + random(400, 1300);
+    _esperaMicro.empezar(now, random(400, 1300));
   }
 
   void miradaAleatoria(uint32_t now, float rx, float ry, uint32_t minMs, uint32_t maxMs) {
@@ -755,14 +750,13 @@ private:
         _miraTgtX = 0;
         _miraTgtY = 6 + sinf(t * 1.2f) * 2.0f;  // respiración
         // Cabeceo: abre a medias de golpe, y vuelve a dormirse
-        if (_finCabeceo == 0 && (int32_t)(now - _proxCabeceo) >= 0) {
-          _finCabeceo = now + 700;
+        if (!_cabeceo.activo() && !_esperaCabeceo.corre(now)) {
+          _cabeceo.empezar(now, 700);
           _apTgt[0] = _apTgt[1] = 0.45f;
           _vY -= 160;
-        } else if (_finCabeceo != 0 && (int32_t)(now - _finCabeceo) >= 0) {
-          _finCabeceo = 0;
+        } else if (_cabeceo.vencio(now)) {
           _apTgt[0] = _apTgt[1] = 0.06f;
-          _proxCabeceo = now + random(6000, 11000);
+          _esperaCabeceo.empezar(now, random(6000, 11000));
         }
         break;
       case FELIZ:
@@ -1037,7 +1031,7 @@ private:
     }
     // El párpado baja al parpadear
     float lid = max(p.lid, 1.0f - factorParpadeo(ojo, now));
-    if (_expr == DURMIENDO && _finCabeceo != 0) forma = F_OJO, lid = 0.55f;   // cabeceo: abre a medias
+    if (_expr == DURMIENDO && _cabeceo.activo()) forma = F_OJO, lid = 0.55f;   // cabeceo: abre a medias
 
     const float cx = 64 + ox, cy = 38 + oy;
     const uint16_t B = SSD1306_WHITE, N = SSD1306_BLACK;

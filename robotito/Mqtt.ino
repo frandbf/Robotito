@@ -24,7 +24,8 @@ WiFiSSLClient mqttSSL;
 MqttClient mqtt(mqttSSL);
 
 bool mqttEstabaConectado = false;
-uint32_t mqttProxIntento = 0, mqttEspera = 10000, mqttUltimoPoll = 0, mqttUltimaConexionMs = 0;
+Plazo mqttReintento;  // apagado: puede intentar conectarse ya
+uint32_t mqttEspera = 10000, mqttUltimoPoll = 0, mqttUltimaConexionMs = 0;
 uint16_t mqttAlertas = 0, mqttConexiones = 0, mqttFallos = 0;
 int mqttUltimoError = 0;
 
@@ -123,7 +124,7 @@ void mqttConectar() {
     Serial.print(F("), reintento en "));
     Serial.print(mqttEspera / 1000);
     Serial.println(F(" s"));
-    mqttProxIntento = millis() + mqttEspera;
+    mqttReintento.empezar(millis(), mqttEspera);
     mqttEspera = min(mqttEspera * 2, 300000UL);
   }
 }
@@ -131,7 +132,7 @@ void mqttConectar() {
 void revisarMqtt() {
   if (modoRed != RED_OK) {  // sin WiFi: suelta la conexión y espera a que vuelva
     if (mqttEstabaConectado) { mqtt.stop(); mqttEstabaConectado = false; }
-    mqttProxIntento = millis() + 3000;  // al volver el WiFi, deja respirar 3 s
+    mqttReintento.empezar(millis(), 3000);  // al volver el WiFi, deja respirar 3 s
     return;
   }
   if (mqtt.connected()) {
@@ -144,11 +145,11 @@ void revisarMqtt() {
     mqttEstabaConectado = false;
     mqtt.stop();
     Serial.println(F("MQTT: se corto la conexion"));
-    mqttProxIntento = millis() + 2000;
+    mqttReintento.empezar(millis(), 2000);
     return;
   }
-  if ((int32_t)(millis() - mqttProxIntento) < 0) return;
-  if (boca.hayEspecial()) { mqttProxIntento = millis() + 5000; return; }  // no tapar un QR o una alerta
+  if (mqttReintento.corre(millis())) return;
+  if (boca.hayEspecial()) { mqttReintento.empezar(millis(), 5000); return; }  // no tapar un QR o una alerta
   mqttConectar();
 }
 

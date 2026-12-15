@@ -15,6 +15,7 @@
 #include <Wire.h>
 #include <Adafruit_BMP280.h>
 #include "Diagnostico.h"
+#include "Plazo.h"
 
 #ifndef CLIMA_MS_ENTRE_LECTURAS
 #define CLIMA_MS_ENTRE_LECTURAS 2000
@@ -38,7 +39,7 @@ public:
                        Adafruit_BMP280::FILTER_X16,
                        Adafruit_BMP280::STANDBY_MS_500);
     }
-    _proxima = millis();
+    _proxima.apagar();  // la primera lectura, al tiro
     return _ahtOk || _bmpOk;
   }
 
@@ -47,8 +48,8 @@ public:
     if (!_ahtOk && !_bmpOk) return;
     uint32_t now = millis();
     if (!_esperandoAHT) {
-      if ((int32_t)(now - _proxima) < 0) return;
-      _proxima = now + CLIMA_MS_ENTRE_LECTURAS;
+      if (_proxima.corre(now)) return;
+      _proxima.empezar(now, CLIMA_MS_ENTRE_LECTURAS);
       if (_ahtOk) {
         diagPaso(P_CLIMA_PEDIR);
         static const uint8_t medir[] = {0xAC, 0x33, 0x00};
@@ -132,7 +133,8 @@ private:
   Adafruit_BMP280 _bmp;
   bool _ahtOk = false, _bmpOk = false, _esperandoAHT = false;
   bool _hayDatos = false, _hayHum = false, _hayPres = false;
-  uint32_t _proxima = 0, _pedido = 0, _ultimaHist = 0;
+  Plazo _proxima;  // espera entre lecturas
+  uint32_t _pedido = 0, _ultimaHist = 0;
   float _tAHT = 0, _tBMP = 0, _hum = 0, _pres = 0, _altitud = NAN;
   float _hist[HIST];
   int _iHist = 0, _nHist = 0;

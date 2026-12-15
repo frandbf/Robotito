@@ -62,8 +62,9 @@ bool leerPeticion(WiFiClient &c, Peticion &p) {
   char linea[300];
   size_t n = 0;
   bool primera = true;
-  uint32_t limite = millis() + 700;  // un cliente lento no congela los ojos más que esto
-  while (c.connected() && (int32_t)(millis() - limite) < 0) {
+  Plazo limite;  // un cliente lento no congela los ojos más que esto
+  limite.empezar(millis(), 700);
+  while (c.connected() && limite.corre(millis())) {
     if (!c.available()) continue;
     char ch = c.read();
     if (ch == '\r') continue;
@@ -347,13 +348,13 @@ void listarBusJSON(WiFiClient &c, TwoWire &bus) {
 // ---- Emparejamiento -------------------------------------------------------------
 
 bool emparejarBloqueado(WiFiClient &c) {
-  if (!emparejarBloqueadoHasta || (int32_t)(millis() - emparejarBloqueadoHasta) >= 0) {
-    emparejarBloqueadoHasta = 0;
+  if (!emparejarBloqueo.corre(millis())) {
+    emparejarBloqueo.apagar();
     return false;
   }
   char m[64];
   snprintf(m, sizeof(m), "Demasiados codigos incorrectos: espera %lu min",
-           (unsigned long)((emparejarBloqueadoHasta - millis()) / 60000UL + 1));
+           (unsigned long)(emparejarBloqueo.falta(millis()) / 60000UL + 1));
   error(c, 429, m);
   return true;
 }
@@ -368,7 +369,7 @@ void pedirPin(WiFiClient &c) {
   ultimoPedidoPin = millis();
   unsigned long r = Identidad::azar() % 1000000UL;
   snprintf(pinActual, sizeof(pinActual), "%03lu %03lu", r / 1000, r % 1000);
-  pinHasta = millis() + 120000UL;
+  pinDura.empezar(millis(), 120000UL);
   pinFallos = 0;
   boca.mostrarCodigo(pinActual);
   boca.mensaje("Escribe este c\xA2" "digo en la p\xA0gina", BOCA_BLANCO, 120000UL);
@@ -386,7 +387,7 @@ void quitarPin() {
 }
 
 void revisarPin() {
-  if (pinActual[0] && (int32_t)(millis() - pinHasta) >= 0) quitarPin();
+  if (pinActual[0] && !pinDura.corre(millis())) quitarPin();
 }
 
 void verificarPin(WiFiClient &c, const char *q) {
@@ -403,8 +404,7 @@ void verificarPin(WiFiClient &c, const char *q) {
     if (pinFallos == 3) ojos.expresionTemporal(ENOJADO, 2500);  // ¿quién está probando códigos?
     if (++fallosEmparejar >= 10) {
       quitarPin();
-      emparejarBloqueadoHasta = millis() + minutosBloqueo * 60000UL;
-      if (emparejarBloqueadoHasta == 0) emparejarBloqueadoHasta = 1;
+      emparejarBloqueo.empezar(millis(), minutosBloqueo * 60000UL);
       fallosEmparejar = 5;                              // tras el bloqueo, 5 fallos más bastan
       minutosBloqueo = min(minutosBloqueo * 2, 240UL);  // el próximo dura el doble
       ojos.expresionTemporal(FURIOSO, 4000);

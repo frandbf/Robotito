@@ -131,7 +131,8 @@ char ssidAP[20] = "Robotito";       // WiFi propio (modo configuración)
 char claveAP[11] = "";             // clave del WiFi propio (se guarda en los ajustes)
 uint8_t intentosRed = 0;            // intentos fallidos seguidos
 bool yaConecto = false;             // se conectó al menos una vez desde que encendió
-uint32_t inicioIntento = 0, sinRedDesde = 0, configHasta = 0, ultimaRevisionRed = 0;
+uint32_t inicioIntento = 0, sinRedDesde = 0, ultimaRevisionRed = 0;
+Plazo configDura;  // modo configuración temporal (apagado: hasta que alguien lo configure)
 Plazo qrUrl;                    // cuánto se muestra el QR con la dirección
 WiFiServer servidor(80);
 WiFiUDP udpMdns;
@@ -149,12 +150,14 @@ uint32_t horaEpoch = 0, horaMillis = 0, ultimaHora = 0;
 
 // ---- Web (Web.ino) ----
 char pinActual[8] = "";             // código de emparejamiento en pantalla ("" = ninguno)
-uint32_t pinHasta = 0, ultimoPedidoPin = 0;
+uint32_t ultimoPedidoPin = 0;
+Plazo pinDura;
 uint8_t pinFallos = 0;
 // Contra quien prueba códigos: los fallos se cuentan aunque pida códigos nuevos. A los 10,
 // emparejar queda bloqueado 15 min; cada bloqueo siguiente dura el doble (hasta 4 h).
 uint8_t fallosEmparejar = 0;
-uint32_t emparejarBloqueadoHasta = 0, minutosBloqueo = 15;
+uint32_t minutosBloqueo = 15;
+Plazo emparejarBloqueo;
 Plazo reinicio;                    // reinicio programado (tras guardar el WiFi o actualizar)
 MotivoReinicio motivoReinicio = M_PEDIDO;  // por qué (queda en el historial)
 
