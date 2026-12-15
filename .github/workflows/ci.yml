@@ -117,6 +117,8 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/mull.deb" "$U/Mull-0.39.2-ubuntu-amd64-24.04.deb"
           curl -fsSL -o "$RUNNER_TEMP/mull-18.deb" "$U/Mull-18-0.39.2-LLVM-18.1.3-ubuntu-amd64-24.04.deb"
           sudo apt-get install -y -qq "$RUNNER_TEMP/mull.deb" "$RUNNER_TEMP/mull-18.deb" clang-18
+      - name: Escenarios del script de mutación
+        run: bash .github/scripts/probar-mutacion.sh .github/scripts/mutar-cpp.sh
       - name: C++ (Mull, solo líneas cambiadas)
         run: bash .github/scripts/mutar-cpp.sh "$BASE"
       - uses: actions/setup-python@v5
