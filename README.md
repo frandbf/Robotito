@@ -582,7 +582,7 @@ Para que `robotito-claude.py` funcione si cambias el script: cópialo de nuevo a
 - `Web.ino`: servidor HTTP, emparejamiento, API y actualización por WiFi.
 - `Ajustes.h`: ajustes guardados en el módulo WiFi e identidad de cada unidad (nombre, clave de su red).
 - `BusI2C.h`: protección contra cuelgues del bus I2C (destraba, reintenta y baja la velocidad si un ojo falla seguido).
-- `Diagnostico.h`: watchdog y registro del último cuelgue (`/diag`). El bloque que sobrevive al reinicio va fijo en `0x20005800`: el SNU (que corre antes en cada arranque) usa la RAM hasta ~`0x200023E0` y pisaba la versión anterior (`.noinit`), por eso hasta la 2.3.2 salía "Me colgue en: ?".
+- `Diagnostico.h`: watchdog y registro del último cuelgue (`/diag`). El bloque que sobrevive al reinicio va fijo en `0x20006800`: el SNU (que corre antes en cada arranque) usa la RAM hasta ~`0x200023E0` y pisaba la versión anterior (`.noinit`), por eso hasta la 2.3.2 salía "Me colgue en: ?". Debajo del bloque está la memoria dinámica, y encima, la pila (6 KB). `memoria_libre` en `/estado` es lo que le queda a `malloc`.
 - `Historial.h`: últimos 20 reinicios en `/fs/fallas` del módulo WiFi (`/historial`).
 - `Boca.h`: la pantalla TFT: boca, línea de estado, avisos, alertas, chistes y métricas.
 - `Clima.h` · `Movimiento.h` · `Sonido.h`: el sensor de clima, el acelerómetro del Nano (sacudidas,
