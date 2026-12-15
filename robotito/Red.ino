@@ -84,7 +84,7 @@ void revisarRed() {
       atenderDNS();
       // Modo configuración temporal (por no poder conectarse): vuelve a intentar con el
       // WiFi guardado, salvo que haya alguien conectado configurando
-      if (configHasta && (int32_t)(millis() - configHasta) >= 0 && WiFi.status() != WL_AP_CONNECTED) {
+      if (configDura.cumplido(millis()) && WiFi.status() != WL_AP_CONNECTED) {
         Serial.println(F("Fin del modo configuracion: vuelvo a intentar con el WiFi guardado"));
         boca.quitarEspecial();
         boca.mensaje("");
@@ -189,7 +189,8 @@ void entrarConfig(uint32_t ms) {
   udpDns.stop();
   udpDns.begin(53);
   modoRed = RED_CONFIG;
-  configHasta = ms ? millis() + ms : 0;
+  if (ms) configDura.empezar(millis(), ms);
+  else configDura.apagar();
 
   char qr[90], m[53];
   snprintf(qr, sizeof(qr), "WIFI:T:WPA;S:%s;P:%s;;", ssidAP, claveAP);

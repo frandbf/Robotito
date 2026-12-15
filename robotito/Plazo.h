@@ -14,15 +14,21 @@ class Plazo {
  public:
   void empezar(uint32_t ahora, uint32_t ms) { _desde = ahora; _ms = ms; _activo = true; }
   void apagar() { _activo = false; }
+  // Lo da por cumplido ya: la próxima consulta vence (si estaba activo).
+  void terminar() { _ms = 0; }
   bool activo() const { return _activo; }
   // Verdadero mientras no se cumple.
   bool corre(uint32_t ahora) const { return _activo && ahora - _desde < _ms; }
+  // Verdadero si se cumplió y nadie lo apagó (no lo apaga: para esperar algo más antes).
+  bool cumplido(uint32_t ahora) const { return _activo && ahora - _desde >= _ms; }
   // Verdadero una sola vez: en la primera consulta después de cumplirse (y lo apaga).
   bool vencio(uint32_t ahora) {
-    if (!_activo || ahora - _desde < _ms) return false;
+    if (!cumplido(ahora)) return false;
     _activo = false;
     return true;
   }
+  // Cuántos ms faltan (0 si no corre).
+  uint32_t falta(uint32_t ahora) const { return corre(ahora) ? _ms - (ahora - _desde) : 0; }
 
  private:
   uint32_t _desde = 0, _ms = 0;

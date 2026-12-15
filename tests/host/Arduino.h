@@ -17,9 +17,20 @@ inline uint32_t millis() { return falso::ms; }
 inline uint32_t micros() { return falso::ms * 1000UL; }
 inline void delay(uint32_t ms) { falso::ms += ms; }
 
-inline long random(long hasta) { return hasta > 0 ? rand() % hasta : 0; }
-inline long random(long desde, long hasta) { return hasta > desde ? desde + rand() % (hasta - desde) : desde; }
-inline void randomSeed(unsigned long s) { srand((unsigned)s); }
+// random() propio (xorshift32): rand() da otra secuencia en macOS que en Linux, y la huella de
+// probar_plazos.cpp tiene que dar lo mismo en los dos.
+namespace falso {
+inline uint32_t azar = 2463534242UL;
+inline uint32_t siguiente() { azar ^= azar << 13; azar ^= azar >> 17; azar ^= azar << 5; return azar; }
+// Lo que dibujan las pantallas falsas y lo que escribe Print, mezclado (FNV-1a de 64 bits).
+inline uint64_t huella = 14695981039346656037ULL;
+inline void mezclar(int64_t v) {
+  for (int i = 0; i < 8; i++) { huella ^= (uint8_t)(v >> (8 * i)); huella *= 1099511628211ULL; }
+}
+}  // namespace falso
+inline long random(long hasta) { return hasta > 0 ? (long)(falso::siguiente() % (uint32_t)hasta) : 0; }
+inline long random(long desde, long hasta) { return hasta > desde ? desde + random(hasta - desde) : desde; }
+inline void randomSeed(unsigned long s) { falso::azar = s ? (uint32_t)s : 1; }
 
 #ifndef min
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -65,15 +76,15 @@ class String {
 class Print {
  public:
   virtual ~Print() {}
-  virtual size_t write(uint8_t) { return 1; }
-  size_t write(const char *s) { return s ? strlen(s) : 0; }
+  virtual size_t write(uint8_t c) { falso::mezclar(1000 + c); return 1; }
+  size_t write(const char *s) { size_t n = 0; while (s && s[n]) write((uint8_t)s[n++]); return n; }
   size_t write(const uint8_t *, size_t n) { return n; }
   size_t print(const char *s) { return write(s); }
   size_t print(const __FlashStringHelper *s) { return write((const char *)s); }
-  size_t print(char) { return 1; }
-  size_t print(long n, int = 10) { char b[24]; return (size_t)snprintf(b, sizeof(b), "%ld", n); }
+  size_t print(char c) { return write((uint8_t)c); }
+  size_t print(long n, int = 10) { char b[24]; snprintf(b, sizeof(b), "%ld", n); return write(b); }
   size_t print(int n, int b = 10) { return print((long)n, b); }
-  size_t print(unsigned long n, int = 10) { char b[24]; return (size_t)snprintf(b, sizeof(b), "%lu", n); }
+  size_t print(unsigned long n, int = 10) { char b[24]; snprintf(b, sizeof(b), "%lu", n); return write(b); }
   size_t print(unsigned int n, int b = 10) { return print((unsigned long)n, b); }
   size_t print(double, int = 2) { return 1; }
   size_t print(const String &s) { return write(s.c_str()); }
