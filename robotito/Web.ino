@@ -42,10 +42,11 @@
 
 bool irAConfig = false;  // tras responder, entra al modo configuración
 
+// Lo que le queda a malloc: de donde termina la memoria dinámica hasta su tope (_sbrk en
+// Diagnostico.h). La pila va aparte, arriba del bloque del diagnóstico. #40
 extern "C" char *sbrk(int i);
 int memoriaLibre() {
-  char tope;
-  return &tope - reinterpret_cast<char *>(sbrk(0));
+  return reinterpret_cast<char *>(DIR_DIAG) - sbrk(0);
 }
 
 // ---- Lectura de la petición (sin String: nada de memoria fragmentada) --------

@@ -13,8 +13,13 @@
 // cargador de arranque y el SNU (instala actualizaciones), que usan la RAM desde el
 // comienzo hasta ~0x200023E0 y la pila desde arriba. Hasta la v2.3.2 el bloque estaba en
 // 0x200004FC y el SNU lo pisaba en cada reinicio: por eso salía siempre "Me colgue en: ?".
-// Ahora va fijo en el medio de la RAM (DIR_DIAG), y _sbrk (abajo) impide que la memoria
-// dinámica crezca hasta ahí.
+// Ahora va fijo en DIR_DIAG, y _sbrk (abajo) impide que la memoria dinámica crezca hasta ahí.
+//
+// Por qué 0x20006800 (medido en el robot, 2026-12-15, #40): el arranque (cargador, SNU y el
+// inicio) solo escribe arriba de 0x20007E30, también al instalar una actualización, y la pila
+// de Robotito llegó a 0x20007560 (2,7 KB, recibiendo una actualización). Encima del bloque
+// quedan 6 KB para la pila. Debajo, la memoria dinámica: en 0x20005800 le quedaban 208 B, y
+// cada conexión pide 1.500 B al leerla (WiFiNINA no revisa si malloc falló: se colgaba).
 //
 // La misma zona sirve para el "doble reset": si se pulsa reset de nuevo mientras la
 // ventana está abierta (primeros segundos tras encender), Robotito entra en modo configuración.
@@ -42,7 +47,7 @@ struct DatosDiag {
   uint32_t magiaInv;      // = ~magia: el bloque está entero
 };
 
-static const uint32_t DIR_DIAG = 0x20005800UL;   // ver arriba
+static const uint32_t DIR_DIAG = 0x20006800UL;   // ver arriba
 #define DIAG ((volatile DatosDiag *)DIR_DIAG)
 static const uint32_t DIAG_MAGIA = 0x524F4203UL;
 static const uint32_t VENTANA_ABIERTA = 0x56454E54UL;  // "VENT"
