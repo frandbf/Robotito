@@ -15,9 +15,8 @@ LOG="$HOME/Library/Logs/robotito-vision.log"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 APP="$DESTINO/Robotito Vision.app"
 
-launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
-
 if [ "$1" = "quitar" ]; then
+  launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
   rm -f "$PLIST" "$DESTINO/robotito-vision"
   rm -rf "$APP"
   echo "Listo: robotito-vision ya no arranca al iniciar el Mac."
@@ -25,8 +24,10 @@ if [ "$1" = "quitar" ]; then
 fi
 
 mkdir -p "$DESTINO" "$HOME/Library/LaunchAgents"
-echo "Compilando…"
-swiftc -O -o "$DESTINO/robotito-vision" "$AQUI/robotito-vision.swift" || exit 1
+echo "Compilando…"   # a un temporal: si falla, la visión que corre sigue andando (#9)
+swiftc -O -o "$DESTINO/robotito-vision.nuevo" "$AQUI/robotito-vision.swift" || { rm -f "$DESTINO/robotito-vision.nuevo"; exit 1; }
+launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
+mv -f "$DESTINO/robotito-vision.nuevo" "$DESTINO/robotito-vision"
 
 if [ ! -d "$APP" ]; then   # se crea una sola vez: si se rehace, macOS pide el permiso de nuevo
   osacompile -o "$APP" -e "do shell script \"'$DESTINO/robotito-vision' >> '$LOG' 2>&1\""
