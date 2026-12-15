@@ -283,7 +283,7 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /n/email?t=Juan` | Aviso: ícono en colores y texto en la pantalla de la boca; los ojos miran hacia abajo. Tipos: `email`, `slack`, `mensaje`, `campana`, `claude`. `t` = texto (opcional, hasta ~50 letras, con tildes, ñ, ¿ y ¡), `ms` = duración (12000 por defecto), `a` = nombre de la app (reemplaza "Aviso:") |
 | `POST /n/campana?t=..&a=Cursor&ic=96` | Igual, con el ícono real de la app en el cuerpo: 96x96 píxeles RGB565, 2 bytes little-endian cada uno |
 | `GET /n/fin` | Quita el aviso |
-| `POST /alerta` | Alerta animada con título y detalle (JSON en el cuerpo). Acepta también la llave de alertas. Ver [Alertas desde Make.com](#alertas-desde-makecom) |
+| `POST /alerta` | Alerta animada con título y detalle (JSON en el cuerpo). Acepta también la llave de alertas. `411` si falta `Content-Length`. Ver [Alertas desde Make.com](#alertas-desde-makecom) |
 | `GET /alerta/token` | La llave de alertas (la crea la primera vez). `?nuevo=1` la cambia: la anterior deja de servir |
 | `GET /reaccion?e=feliz&ms=3000&t=Hola` | Reacción a lo que ve la cámara (la manda `robotito-vision`): expresión por un rato, texto dicho (`v=0`: solo mostrado), mirar `mx`/`my` por `mms`, `pausa` = ms sin seguir la cara, `f=1` aunque esté ocupado. `409` si hay un aviso o es de noche |
 | `POST /chiste` | Chiste: `{"pregunta":"..","remate":".."}` (hasta 52 y 80 letras). Muestra la pregunta y, cuando terminó de pasar, el remate con una risa. `409` si hay una alerta u otro chiste, o es de noche. Ver [Chistes del LLM local](#chistes-del-llm-local) |
