@@ -365,6 +365,15 @@ def es_robotito(host, timeout):
         return False
 
 
+def _error_de(e):
+    """El texto que Robotito manda en un error ({"error": "..."}), o el código HTTP."""
+    try:
+        texto = json.loads(e.read()).get("error")
+    except (ValueError, OSError, AttributeError):
+        return f"HTTP {e.code}"
+    return texto or f"HTTP {e.code}"
+
+
 def pedir(ruta, datos=None, llave=True, timeout=8):
     """Manda una orden a Robotito y devuelve la respuesta (JSON ya leído).
     Prueba primero la última IP que funcionó (no depende del mDNS), luego el nombre."""
@@ -496,7 +505,7 @@ def emparejar(destino=None):
         pedir("/emparejar/pedir", llave=False)
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            sys.exit("Robotito bloqueó el emparejamiento por códigos incorrectos. Espera un rato y vuelve a intentar.")
+            sys.exit(f"Robotito no da un código nuevo todavía: {_error_de(e)}")
         raise
     for _ in range(3):
         pin = re.sub(r"\D", "", input("Escribe el código de 6 números que muestra Robotito: "))

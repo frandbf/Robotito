@@ -386,12 +386,18 @@ bool emparejarBloqueado(WiFiClient &c) {
 
 void pedirPin(WiFiClient &c) {
   if (emparejarBloqueado(c)) return;
-  if (pinActual[0] && millis() - ultimoPedidoPin < 5000) {  // ya hay uno recién pedido
-    cabeceras(c, 200, "application/json");
-    c.print(F("{\"ok\":true}"));
+  if (otroPin.corre(millis())) {  // un código nuevo como máximo cada minuto
+    if (pinActual[0]) {             // el de hace un rato sigue en pantalla
+      cabeceras(c, 200, "application/json");
+      c.print(F("{\"ok\":true}"));
+      return;
+    }
+    char m[48];
+    snprintf(m, sizeof(m), "Espera %lu s para pedir otro codigo", (unsigned long)(otroPin.falta(millis()) / 1000 + 1));
+    error(c, 429, m);
     return;
   }
-  ultimoPedidoPin = millis();
+  otroPin.empezar(millis(), 60000UL);
   unsigned long r = Identidad::azar() % 1000000UL;
   snprintf(pinActual, sizeof(pinActual), "%03lu %03lu", r / 1000, r % 1000);
   pinDura.empezar(millis(), 120000UL);

@@ -150,7 +150,7 @@ uint32_t horaEpoch = 0, horaMillis = 0, ultimaHora = 0;
 
 // ---- Web (Web.ino) ----
 char pinActual[8] = "";             // código de emparejamiento en pantalla ("" = ninguno)
-uint32_t ultimoPedidoPin = 0;
+Plazo otroPin;                      // un código nuevo como máximo cada minuto
 Plazo pinDura;
 uint8_t pinFallos = 0;
 // Contra quien prueba códigos: los fallos se cuentan aunque pida códigos nuevos. A los 10,
