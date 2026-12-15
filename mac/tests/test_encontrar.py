@@ -24,11 +24,13 @@ class Servidor:
 
     def __init__(self, puerto, robotito):
         self.llaves = []
+        self.rutas = []
         servidor = self
 
         class Atender(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 servidor.llaves.append(self.headers.get("X-Robotito-Token"))
+                servidor.rutas.append(self.path)
                 if not robotito:
                     self.responder(404, b"<html>Impresora</html>", "text/html")
                 elif self.path == "/hola":
@@ -78,8 +80,9 @@ def test_si_la_ip_vieja_ahora_es_otro_aparato_encuentra_a_robotito_por_su_nombre
     m = cargar({"host": f"localhost:{b}", "ip": f"127.0.0.1:{a}", "token": LLAVE})
     assert m.pedir("/estado") == {"ok": True}  # el nombre no responde: llega por la IP guardada
 
-    robot.apagar()               # el router le da otra IP a Robotito...
+    robot.apagar()               # en la noche, el router le da otra IP a Robotito...
     impresora = aparatos(a, robotito=False)  # ...y la vieja, a una impresora
+    m.reloj = lambda: 10**9  # y pasa un rato sin avisos
     aparatos(b)
     assert m.pedir("/estado") == {"ok": True}
     assert LLAVE not in impresora.llaves
@@ -89,7 +92,7 @@ def test_no_manda_la_llave_a_una_ip_guardada_que_no_es_robotito(cargar, aparatos
     a = puerto_libre()
     impresora = aparatos(a, robotito=False)
     m = cargar({"host": "robotito-que-no-existe.invalid", "ip": f"127.0.0.1:{a}", "token": LLAVE})
-    with pytest.raises(OSError, match=rf"\(127\.0\.0\.1:{a} no es Robotito\)"):
+    with pytest.raises(OSError, match=rf"^no responde en 127\.0\.0\.1:{a} ni robotito-que-no-existe\.invalid \(127\.0\.0\.1:{a} no es Robotito; robotito-que-no-existe"):
         m.pedir("/estado")
     assert LLAVE not in impresora.llaves
 
@@ -137,3 +140,38 @@ def test_la_mini_app_no_fija_un_nombre_para_robotito(tmp_path):
 def test_la_mini_app_respeta_el_nombre_si_lo_das_al_instalar(tmp_path):
     comando = comando_de_la_mini_app(tmp_path, {"ROBOTITO": "192.168.1.50"})
     assert "ROBOTITO=192.168.1.50 " in comando
+
+
+# ---- Lo que cuesta encontrarlo (#33) --------------------------------------------------------
+
+def test_confirma_una_ip_una_sola_vez(cargar, aparatos):
+    a = puerto_libre()
+    robot = aparatos(a)
+    m = cargar({"host": "robotito-que-no-existe.invalid", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    for t in (1000, 1059, 1119):  # 59 s después sigue confirmada; 60 s sin respuesta, no
+        m.reloj = lambda: t
+        m.pedir("/estado")
+    assert robot.rutas == ["/hola", "/estado", "/estado", "/hola", "/estado"]
+
+
+def test_si_la_ip_deja_de_responder_la_vuelve_a_confirmar(cargar, aparatos):
+    a, b = puerto_libre(), puerto_libre()
+    robot = aparatos(a)
+    m = cargar({"host": f"localhost:{b}", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    m.pedir("/estado")
+    robot.apagar()
+    aparatos(b)
+    m.pedir("/estado")  # por el nombre
+    impresora = aparatos(a, robotito=False)
+    m._ip_conocida = f"127.0.0.1:{a}"  # como si el nombre volviera a dar esa IP
+    m.pedir("/estado")
+    assert LLAVE not in impresora.llaves
+
+
+def test_con_ip_guardada_prueba_la_ip_antes_que_el_nombre(cargar, aparatos):
+    a, b = puerto_libre(), puerto_libre()
+    por_ip, por_nombre = aparatos(a), aparatos(b)
+    m = cargar({"host": f"localhost:{b}", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    m.pedir("/estado")
+    assert "/estado" in por_ip.rutas
+    assert por_nombre.rutas == []
