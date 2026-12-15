@@ -39,6 +39,15 @@ void anunciarNombre() {
   mdns.addServiceRecord(servicio, 80, MDNSServiceTCP);
 }
 
+// "Abre robotito-4f2a.local o 192.168.1.50": cómo encontrarlo. Al conectarse por primera vez
+// y otra vez cuando termina la primera conexión de las alertas, que lo tapa (Mqtt.ino).
+void mostrarDireccion(uint32_t ms) {
+  IPAddress ip = WiFi.localIP();
+  char m[53];
+  snprintf(m, sizeof(m), "Abre %s.local o %d.%d.%d.%d", nombreRed, ip[0], ip[1], ip[2], ip[3]);
+  boca.mensaje(m, BOCA_BLANCO, ms);
+}
+
 void alConectar() {
   modoRed = RED_OK;
   intentosRed = 0;
@@ -68,8 +77,7 @@ void alConectar() {
     boca.mensaje(m, rgb565(90, 255, 160), 120000UL);
     ojos.expresionTemporal(FELIZ, 3000);
   } else if (primera) {
-    snprintf(m, sizeof(m), "Abre %s.local o %d.%d.%d.%d", nombreRed, ip[0], ip[1], ip[2], ip[3]);
-    boca.mensaje(m, BOCA_BLANCO, 15000);
+    mostrarDireccion(15000);
   } else {
     boca.mensaje("WiFi de vuelta", BOCA_BLANCO, 4000);
   }
