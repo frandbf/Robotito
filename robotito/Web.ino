@@ -1031,9 +1031,13 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   } else if (strcmp(ruta, "/almacen") == 0) {
     atenderAlmacen(c, q);
   } else if (strcmp(ruta, "/ota/ultima") == 0) {
+    // El resultado vive en la RAM y el reinicio de la instalación lo borra. Si el módulo perdió
+    // el WiFi justo al responder, el cliente ve un corte (000) aunque la actualización se
+    // instaló: la causa del reinicio lo dice. #24
+    bool instalada = !ultimaOTA.largo && diag.causa() == NOMBRES_MOTIVO[M_ACTUALIZACION];
     cabeceras(c, 200, "application/json");
     c.print(F("{\"motivo\":\""));
-    c.print(ultimaOTA.motivo);
+    c.print(instalada ? "instalada (se reinicio al terminar)" : ultimaOTA.motivo);
     c.print(F("\",\"recibido\":"));
     c.print(ultimaOTA.recibido);
     c.print(F(",\"largo\":"));
