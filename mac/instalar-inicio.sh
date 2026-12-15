@@ -2,7 +2,7 @@
 # instalar-inicio.sh — Hace que robotito-notificaciones.py arranque solo al iniciar sesión.
 #
 #   bash instalar-inicio.sh            instala (o actualiza, si cambiaste el .py)
-#   bash instalar-inicio.sh quitar     lo desinstala
+#   bash instalar-inicio.sh quitar     lo desinstala (deja el emparejamiento y lo de la visión)
 #
 # Copia el programa a ~/Library/Application Support/Robotito (así funciona aunque el
 # disco del repositorio no esté montado), lo envuelve en una mini app "Robotito Avisos"
@@ -22,17 +22,18 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 
 launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
 
-if [ "$1" = "quitar" ]; then
+APP="$DESTINO/Robotito Avisos.app"
+
+if [ "$1" = "quitar" ]; then   # solo lo que arranca el servicio: config.json, la visión y el hook de Claude quedan (#9)
   rm -f "$PLIST"
-  rm -rf "$DESTINO"
-  echo "Listo: ya no arranca al iniciar el Mac."
+  rm -rf "$APP"
+  echo "Listo: ya no arranca al iniciar el Mac. El emparejamiento sigue en $DESTINO."
   exit 0
 fi
 
 mkdir -p "$DESTINO" "$HOME/Library/LaunchAgents"
 cp "$AQUI/robotito-notificaciones.py" "$DESTINO/"
 
-APP="$DESTINO/Robotito Avisos.app"
 NUEVA=0
 if [ ! -d "$APP" ]; then   # se crea una sola vez: si se rehace, macOS pide el permiso de nuevo
   osacompile -o "$APP" -e "do shell script \"${ROBOTITO:+ROBOTITO=$ROBOTITO }/usr/bin/python3 -u '$DESTINO/robotito-notificaciones.py' >> '$LOG' 2>&1\""

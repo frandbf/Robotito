@@ -255,3 +255,22 @@ def test_el_vigia_sin_emparejar_no_arranca(tmp_path):
     salida = correr_vigia_prueba(tmp_path, {})
     assert salida.returncode == 1
     assert "emparejar" in salida.stdout
+
+
+def test_quitar_deja_el_emparejamiento_y_lo_de_los_otros_servicios(tmp_path):
+    comando_de_la_mini_app(tmp_path)   # instala
+    soporte = tmp_path / "Library" / "Application Support" / "Robotito"
+    (soporte / "config.json").write_text('{"token": "x"}')
+    (soporte / "chistes.json").write_text("[]")
+    (soporte / "robotito-claude.py").write_text("")
+    (soporte / "Robotito Vision.app").mkdir()
+    plist = tmp_path / "Library" / "LaunchAgents" / "cl.robotito.notificaciones.plist"
+    assert plist.exists() and (soporte / "Robotito Avisos.app").exists()
+    entorno = {"HOME": str(tmp_path), "PATH": f"{tmp_path / 'falsos'}:/usr/bin:/bin"}
+    subprocess.run(["bash", os.path.join(MAC, "instalar-inicio.sh"), "quitar"], env=entorno,
+                   check=True, capture_output=True)
+    assert not plist.exists()
+    assert not (soporte / "Robotito Avisos.app").exists()
+    for queda in ("config.json", "chistes.json", "robotito-claude.py", "robotito-notificaciones.py",
+                  "Robotito Vision.app"):
+        assert (soporte / queda).exists(), queda
