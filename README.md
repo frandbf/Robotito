@@ -36,6 +36,23 @@ inventa un modelo local (Ollama). Nada de lo que ve la cámara sale de la casa.
   </tr>
 </table>
 
+### La historia en LinkedIn
+
+Ahí cuento cómo nació Robotito y cómo lo armé con Claude, Make y Arduino, con fotos y videos de
+cada etapa. Si te gusta el proyecto, pásate por las publicaciones: un like, un comentario o
+compartirlas ayuda a que llegue a más gente.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><a href="https://lnkd.in/p/dRUHnQC6"><img src="imagenes/linkedin-video.jpg" alt="Publicación en LinkedIn: «Hace unos días les conté cómo armé un robot de escritorio con Claude de Anthropic, Make y Arduino», con un video de Robotito frente al monitor" width="300"></a></td>
+    <td align="center" width="50%"><a href="https://lnkd.in/p/dmYuAk5Q"><img src="imagenes/linkedin-articulo.jpg" alt="Publicación en LinkedIn: «¿Y si tu escritorio tuviera una cara que te avisara de las cosas?», con el artículo «Robotito: cómo construí un robot con Vibecoding, Claude y Make.com»" width="300"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://lnkd.in/p/dRUHnQC6"><b>Robotito en video</b></a></td>
+    <td align="center"><a href="https://lnkd.in/p/dmYuAk5Q"><b>Robotito: cómo construí un robot con Vibecoding, Claude y Make.com</b></a></td>
+  </tr>
+</table>
+
 ## Cómo se arma el sistema
 
 ```
