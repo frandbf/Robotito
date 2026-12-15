@@ -430,8 +430,11 @@ void verificarPin(WiFiClient &c, const char *q) {
 }
 
 // ---- Actualización por WiFi --------------------------------------------------------
-// El .bin se guarda en la memoria del módulo WiFi como /fs/UPDATE.BIN; al reiniciar, la
-// librería SNU (incluida arriba) lo copia al procesador. Antes de reiniciar se comprueba:
+// El .bin se recibe en la memoria del módulo WiFi como /fs/UPDATE.BIN.TMP, y solo cuando pasa
+// las comprobaciones se renombra a /fs/UPDATE.BIN; al reiniciar, la librería SNU (incluida
+// arriba) lo copia al procesador. SNU no revisa nada: copia cualquier UPDATE.BIN de más de
+// 16 KB, así que uno a medias (un corte de luz mientras llega) dejaría a Robotito sin programa
+// (#1). Un UPDATE.BIN.TMP que quedó se borra al arrancar. Antes de renombrar se comprueba:
 //   - que sea un programa para esta placa que también incluya SNU (si no, perdería esta función)
 //   - que lo guardado en el módulo sea idéntico a lo recibido (CRC32 releyendo el archivo)
 // Se escribe con EscritorNina (Ajustes.h): WiFiNINA pierde bytes con otros largos de bloque.
@@ -439,15 +442,23 @@ void verificarPin(WiFiClient &c, const char *q) {
 // Resultado de la última actualización por WiFi (GET /ota/ultima), para saber por qué falló
 struct ResultadoOTA { long largo = 0, recibido = 0, bloque = 0; uint32_t ms = 0, pausaMax = 0, escrituraMax = 0; const char *motivo = "sin intentos"; };
 ResultadoOTA ultimaOTA;
+// Largo 2 (mod 4), como todos los nombres que se usan en el módulo (ver EscritorNina)
+static const char ARCHIVO_OTA[] = "/fs/UPDATE.BIN", ARCHIVO_OTA_TEMPORAL[] = "/fs/UPDATE.BIN.TMP";
+static_assert(sizeof(ARCHIVO_OTA_TEMPORAL) - 1 == 18, "largo 2 (mod 4)");
+
+// Al arrancar: una actualización que no terminó de llegar no debe quedar (#1)
+void borrarOTAInconclusa() {
+  if (WiFiStorage.exists(ARCHIVO_OTA_TEMPORAL)) WiFiStorage.remove(ARCHIVO_OTA_TEMPORAL);
+}
 
 // ---- GET /almacen: archivos en la memoria del módulo WiFi -------------------------------
 // Solo nombres de largo 2 (mod 4): con otros largos WiFiNINA desordena la comunicación y
 // puede borrar otros archivos (ver EscritorNina en Ajustes.h). Por eso /fs/sonda, /fs/ajustes
 // y /fs/ajustes.tmp, que quedaron de pruebas viejas, no se tocan.
 static const char *const ARCHIVOS_NINA[] = {
-  "/fs/ajuste", "/fs/fallas", "/fs/ajuste_tmp", "/fs/UPDATE.BIN",                 // del programa
+  "/fs/ajuste", "/fs/fallas", "/fs/ajuste_tmp", ARCHIVO_OTA, ARCHIVO_OTA_TEMPORAL,  // del programa
   "/fs/sonda2", "/fs/sonda3", "/fs/sonda4", "/fs/sonda2.tmp", "/fs/p1", "/fs/p2",  // de pruebas
-  "/fs/p3", "/fs/UPDATE.BIN.TMP", "/fs/prueba",
+  "/fs/p3", "/fs/prueba",
 };
 static const uint8_t ARCHIVOS_PROPIOS = 2;  // los dos primeros nunca se borran
 
@@ -555,7 +566,7 @@ void recibirOTA(WiFiClient &c, long largo, long bloque) {
   ultimaOTA.largo = largo;
   ultimaOTA.bloque = bloque;
   uint32_t inicioOTA = millis();
-  const char *ARCHIVO = "/fs/UPDATE.BIN";
+  const char *ARCHIVO = ARCHIVO_OTA_TEMPORAL;
   if (largo < 0x8000 || largo > 0x3C000 || largo % 4) { error(c, 413, "Tamano invalido: usa el .bin exportado"); return; }
   boca.pausarFrases(true);
   boca.mensaje("Recibiendo actualizaci\xA2n...", BOCA_ALERTA, 0);
@@ -607,6 +618,16 @@ void recibirOTA(WiFiClient &c, long largo, long bloque) {
     ultimaOTA.motivo = "se guardo distinto a lo recibido";
     boca.mensaje("La actualizaci\xA2n se guard\xA2 mal: no la instalo", BOCA_ALERTA, 10000);
     error(c, 400, "Se guardo mal en el modulo WiFi: intenta de nuevo");
+    return;
+  }
+  // Recién ahora queda con el nombre que instala SNU
+  WiFiStorage.remove(ARCHIVO_OTA);
+  if (!WiFiStorage.rename(ARCHIVO, ARCHIVO_OTA) || !WiFiStorage.exists(ARCHIVO_OTA, &enDisco) || (long)enDisco != largo) {
+    WiFiStorage.remove(ARCHIVO);
+    WiFiStorage.remove(ARCHIVO_OTA);
+    ultimaOTA.motivo = "no se pudo renombrar";
+    boca.mensaje("La actualizaci\xA2n no se pudo dejar lista", BOCA_ALERTA, 10000);
+    error(c, 500, "No se pudo dejar lista la actualizacion: intenta de nuevo");
     return;
   }
   ultimaOTA.motivo = "ok";
