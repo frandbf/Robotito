@@ -38,7 +38,8 @@ struct Ajustes {
     var brilloMinimo = 35.0    // % del brillo con la pieza a oscuras
 }
 
-let RUTA_CONFIG = NSString(string: "~/Library/Application Support/Robotito/config.json").expandingTildeInPath
+let RUTA_CONFIG = ProcessInfo.processInfo.environment["ROBOTITO_CONFIG"]
+    ?? NSString(string: "~/Library/Application Support/Robotito/config.json").expandingTildeInPath
 let PUERTO_ROBOTITO: UInt16 = 4210
 let VER = CommandLine.arguments.dropFirst().contains("ver")
 
@@ -82,7 +83,29 @@ if let v = config["vision"] as? [String: Any] {
     ajustes.brilloMinimo = v["brilloMinimo"] as? Double ?? ajustes.brilloMinimo
 }
 let hostsCam = [cam["ip"] as? String, cam["host"] as? String, "robotito-cam.local"].compactMap { $0 }.filter { !$0.isEmpty }
-let hostsRobotito = [config["ip"] as? String, config["host"] as? String, "robotito.local"].compactMap { $0 }.filter { !$0.isEmpty }
+// Dónde buscar a Robotito: la IP guardada, su nombre y robotito.local. Se relee de config.json
+// cada vez que se resuelve, porque los avisos del Mac anotan ahí la IP nueva si le cambia. #2
+func hostsRobotito() -> [String] {
+    let c = leerConfig()
+    return [c["ip"] as? String, c["host"] as? String, "robotito.local"].compactMap { $0 }.filter { !$0.isEmpty }
+}
+
+// ¿Responde Robotito en esta IP? Una IP guardada puede tenerla ahora otro aparato: antes de
+// mandarle la llave (en cada paquete UDP y en las reacciones) se confirma con /hola, que no la
+// pide. Es la misma regla de pedir() en robotito-notificaciones.py. #2
+func esRobotito(_ ip: String) -> Bool {
+    guard let url = URL(string: "http://\(ip)/hola") else { return false }
+    var req = URLRequest(url: url)
+    req.timeoutInterval = 3
+    var si = false
+    let listo = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: req) { d, _, _ in
+        if let d = d, let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { si = j["robotito"] as? Bool == true }
+        listo.signal()
+    }.resume()
+    listo.wait()
+    return si
+}
 let autorizacion = "Basic " + Data("robotito:\(claveCam)".utf8).base64EncodedString()
 
 // ---- UDP a Robotito -----------------------------------------------------------------
@@ -92,28 +115,38 @@ final class Robotito {
     private var destino = sockaddr_in()
     private var listo = false
     private var resueltoEn = Date.distantPast
+    private(set) var ip: String?   // la dirección confirmada, también para las reacciones
 
     private func resolver() {
         resueltoEn = Date()
-        for h in hostsRobotito {
+        for h in hostsRobotito() {
             var pistas = addrinfo(ai_flags: 0, ai_family: AF_INET, ai_socktype: SOCK_DGRAM, ai_protocol: 0,
                                   ai_addrlen: 0, ai_canonname: nil, ai_addr: nil, ai_next: nil)
             var res: UnsafeMutablePointer<addrinfo>?
+            let esIP = inet_pton(AF_INET, h, &destino.sin_addr) == 1
+            if esIP && !esRobotito(h) { continue }   // un nombre ya lo confirma el mDNS
             if getaddrinfo(h, nil, &pistas, &res) == 0, let r = res {
                 destino = r.pointee.ai_addr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
                 destino.sin_port = PUERTO_ROBOTITO.bigEndian
                 freeaddrinfo(res)
+                ip = String(cString: inet_ntoa(destino.sin_addr))
                 listo = true
                 return
             }
         }
         listo = false
+        ip = nil
+    }
+
+    // Para las reacciones: la dirección confirmada (la resuelve si hace falta).
+    func direccion() -> String? {
+        if !listo || Date().timeIntervalSince(resueltoEn) > 300 { resolver() }
+        return listo ? ip : nil
     }
 
     // x, y en -1..1 (hacia dónde mirar); ambiente en %; oscuro = pieza a oscuras
     func enviar(cara: Bool, x: Double, y: Double, ambiente: Int, oscuro: Bool) {
-        if !listo || Date().timeIntervalSince(resueltoEn) > 300 { resolver() }  // por si cambia la IP
-        guard listo else { return }
+        guard direccion() != nil else { return }  // se resuelve de nuevo cada 5 min, por si cambia la IP
         var p = [UInt8]("RBV1".utf8) + [UInt8](llave.utf8)
         func s8(_ v: Double) -> UInt8 { UInt8(bitPattern: Int8(max(-100, min(100, (v * 100).rounded())))) }
         p += [(cara ? 1 : 0) | (oscuro ? 2 : 0), s8(x), s8(y), UInt8(max(0, min(100, ambiente)))]
@@ -330,9 +363,13 @@ func pantallaBloqueada() -> Bool {
 
 // Pide una reacción a Robotito. listo(true) si la hizo; false si estaba ocupado o no respondió.
 func pedirReaccion(_ params: [String: String], ruta: String = "/reaccion", listo: ((Bool) -> Void)? = nil) {
+    dispatchPrecondition(condition: .onQueue(estado.cola))   // como Robotito.enviar: todo en estado.cola
+    guard let ip = robotito.direccion() else {
+        log("   Robotito no hizo \(ruta) \(params["e"] ?? ""): no lo encuentro"); listo?(false); return
+    }
     var c = URLComponents()
     c.scheme = "http"
-    c.host = hostsRobotito[0]
+    c.host = ip
     c.path = ruta
     c.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
     guard let url = c.url else { listo?(false); return }
@@ -635,7 +672,7 @@ let comportamientos = Comportamientos()
 // ---- Arranque ---------------------------------------------------------------------------
 
 signal(SIGPIPE, SIG_IGN)
-log("robotito-vision: cámara \(hostsCam.first!) → Robotito \(hostsRobotito.first!) (UDP \(PUERTO_ROBOTITO))")
+log("robotito-vision: cámara \(hostsCam.first!) → Robotito \(hostsRobotito().first!) (UDP \(PUERTO_ROBOTITO))")
 let lector = LectorVideo()
 lector.conectar()
 revisarLuz()
