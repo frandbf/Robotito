@@ -8,6 +8,7 @@
 // Un plazo nuevo o apagado no corre: para un "próximo", eso quiere decir que ya toca.
 // Límite: si nadie mira un plazo en 49,7 días, puede volver a correr durante `ms` una vez.
 #pragma once
+#include <math.h>
 #include <stdint.h>
 
 class Plazo {
@@ -40,3 +41,7 @@ class Plazo {
 // mueve a saltos. Con millis() módulo 2^23 ms (2,3 h) la resolución es de 1 ms o mejor; al dar la
 // vuelta, cada 2,3 h, la animación salta una vez. #8
 inline float segundosAnimacion(uint32_t ahora) { return (ahora & 0x7FFFFFUL) / 1000.0f; }
+
+// Un salto que rebota: 0 en el piso, hasta -a arriba, f veces por segundo (en radianes). Lo usan
+// los ojos y la boca para que "salten" al mismo ritmo.
+inline float rebote(float t, float f, float a) { return -fabsf(sinf(t * f)) * a; }

@@ -1027,7 +1027,6 @@ private:
     d.drawFastVLine(x, y - r, 2 * r + 1, col);
     d.fillRect(x - 1, y - 1, 3, 3, col);
   }
-  static float rebote(float t, float f, float a) { return -fabsf(sinf(t * f)) * a; }
 
   void dibujarDibujo(Adafruit_SSD1306 &d, int ojo, uint32_t now) {
     const Dibujo &p = _dCur[ojo];
