@@ -313,6 +313,21 @@ PRUEBA(ojos_quitar_el_aviso_en_plena_sacudida_vuelve_a_la_cara_de_antes) {
   IGUAL(o.expresion(), FELIZ);
 }
 
+// Un aviso fuera de la tabla (un número que llegó mal) no cambia nada: ni la cara ni el aviso.
+PRUEBA(ojos_un_aviso_fuera_de_la_tabla_no_hace_nada) {
+  falso::ms = DIA_1;
+  Ojos o(ojoIzq, ojoDer);
+  o.setExpresion(FELIZ);
+  correr(o, 1000);
+  uint32_t cambios = o.cambios();
+  o.avisar((Aviso)NUM_AVISOS, 30000);
+  o.avisar(AVISO_NINGUNO, 30000);
+  correr(o, 1000);
+  IGUAL(o.aviso(), AVISO_NINGUNO);
+  IGUAL(o.expresion(), FELIZ);
+  IGUAL(o.cambios(), cambios);
+}
+
 PRUEBA(ojos_pensando_van_de_un_lado_a_otro_cada_2_a_4_5_s) {
   for (uint32_t desde : {DIA_1, DIA_25}) {
     falso::ms = desde;
