@@ -176,7 +176,6 @@ bool prepararBus(BusOjo &b) {
     pinPeripheral(b.sda, PIO_SERCOM_ALT);
     pinPeripheral(b.scl, PIO_SERCOM_ALT);
   }
-  tiempoLimiteI2C(b.hw);
   if (b.hzReposo) b.bus.setClock(b.hzReposo);
   b.iniciado = true;
   return true;

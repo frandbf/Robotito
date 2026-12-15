@@ -46,7 +46,9 @@ inline void liberarBusI2C(uint8_t sda, uint8_t scl) {
   soltarLinea(sda); delayMicroseconds(5);
 }
 
-// Llamar después de cada bus.begin() (begin borra esta configuración; setClock no).
+// begin() y setClock() la borran: los dos reinician el SERCOM (TwoWire::setClock llama a
+// initMasterWIRE), y Adafruit_SSD1306 llama a setClock en cada display(). Por eso WireSeguro la
+// vuelve a poner después de cada uno (#5).
 inline void tiempoLimiteI2C(Sercom *s) {
   SercomI2cm &m = s->I2CM;
   m.CTRLA.bit.ENABLE = 0;
@@ -95,6 +97,9 @@ extern "C" int sysTickHook(void) {
 class WireSeguro : public TwoWire {
 public:
   WireSeguro(SERCOM *s, Sercom *hw, uint8_t sda, uint8_t scl) : TwoWire(s, sda, scl), _hw(hw) {}
+
+  void begin() override { TwoWire::begin(); tiempoLimiteI2C(_hw); }
+  void setClock(uint32_t hz) override { TwoWire::setClock(hz); tiempoLimiteI2C(_hw); }
 
   void beginTransmission(uint8_t dir) override {
     _dir = dir;
