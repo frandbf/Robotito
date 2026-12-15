@@ -56,6 +56,8 @@ inline void digitalWrite(int, int) {}
 inline int digitalRead(int) { return 0; }
 inline void analogWrite(int, int) {}
 inline int analogRead(int) { return 0; }
+enum { A0 = 14, A1, A2, A3, A4, A5, A6, A7 };
+typedef uint8_t byte;
 
 class String {
  public:
