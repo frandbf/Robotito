@@ -918,6 +918,9 @@ def main():
     if not LLAVE and sys.argv[1:] != ["apps"]:
         sys.exit("Este Mac aún no está emparejado con Robotito. Ejecuta:\n"
                  "  python3 robotito-notificaciones.py emparejar")
+    if sys.argv[1:] == ["chiste"]:   # no lee notificaciones: sin Acceso total al disco igual anda (#9)
+        comando_chiste(solo_ver=False)
+        return
     if not os.path.exists(BD):
         sys.exit("No encontré la base de notificaciones de macOS.")
     try:
@@ -931,9 +934,6 @@ def main():
                                  "using(app_id) group by 1 order by 2 desc"):
             tipo = TIPOS.get(app.lower(), "campana")
             print(f"{n:5}  {app}  → {tipo}" + (f" ({nombre_app(app)})" if tipo == "campana" else ""))
-        return
-    if sys.argv[1:] == ["chiste"]:
-        comando_chiste(solo_ver=False)
         return
     if sys.argv[1:] == ["prueba"]:
         b = "com.todesktop.230313mzl4w4u92"
