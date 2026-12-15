@@ -24,6 +24,8 @@ if [ "$1" = "quitar" ]; then
 fi
 
 mkdir -p "$DESTINO" "$HOME/Library/LaunchAgents"
+# La visión usa una llave propia, que solo le sirve a ella (#4): se la pide a Robotito
+python3 "$AQUI/robotito-notificaciones.py" llave-vision || exit 1
 echo "Compilando…"   # a un temporal: si falla, la visión que corre sigue andando (#9)
 swiftc -O -o "$DESTINO/robotito-vision.nuevo" "$AQUI/robotito-vision.swift" || { rm -f "$DESTINO/robotito-vision.nuevo"; exit 1; }
 launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null

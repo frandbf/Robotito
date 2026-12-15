@@ -38,12 +38,13 @@ struct Ajustes {
   uint8_t humSeca = 40, humHumeda = 60;
   int16_t tAjuste10 = 0;                   // corrección del sensor (se calienta dentro del robot)
   char claveRed[11] = "";                  // clave del WiFi propio (v2.8; vacía = crear una)
+  char tokenVision[33] = "";               // llave que solo sirve para la visión del Mac (#4)
   // Al agregar un campo: va al final, y FIN_AJUSTES debe nombrar al último.
 };
 
 // Bytes con datos (sin el relleno final que agrega el compilador). Se guarda este largo:
 // así una versión nueva sabe exactamente qué campos traía el archivo.
-#define FIN_AJUSTES (offsetof(Ajustes, claveRed) + 11)
+#define FIN_AJUSTES (offsetof(Ajustes, tokenVision) + 33)
 
 // ---- Archivos en la memoria del módulo WiFi ------------------------------------
 // Aprendido midiendo con WiFiNINA 2.1.1 + firmware 1.5.0 (ver docs en el README):

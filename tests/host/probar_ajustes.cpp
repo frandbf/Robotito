@@ -63,3 +63,51 @@ PRUEBA(ajustes_largo_cabe_en_sus_bordes) {
   VERDAD(!largoCabe(75, 64));  // dentro de 12 más que el archivo: también se rechaza
   VERDAD(!largoCabe(0xFFFFFFF8U, 64));
 }
+
+static uint32_t crcDe(const uint8_t *d, size_t n) {
+  uint32_t c = 0xFFFFFFFFUL;
+  while (n--) {
+    c ^= *d++;
+    for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320UL & (0 - (c & 1)));
+  }
+  return ~c;
+}
+
+// Los ajustes que guardó la versión anterior (sin la llave de visión, #4) se siguen leyendo, y
+// la llave de visión queda vacía: Robotito la crea cuando el Mac la pide.
+PRUEBA(ajustes_de_antes_de_la_llave_de_vision_se_leen) {
+  falso::borrarArchivos();
+  Ajustes a;
+  a.brillo = 37;
+  strcpy(a.tokenAlertas, "0123456789abcdef0123456789abcdef");
+  strcpy(a.claveRed, "clave12345");
+  strcpy(a.tokenVision, "no-deberia-leerse-no-deberia-lee");
+  const uint32_t largo = offsetof(Ajustes, claveRed) + 11;  // el FIN_AJUSTES de antes
+  uint8_t buf[12 + sizeof(Ajustes) + 4] = {0};
+  const uint32_t magia = 0x31544252UL, crc = crcDe((const uint8_t *)&a, largo);
+  memcpy(buf, &magia, 4);
+  memcpy(buf + 4, &largo, 4);
+  memcpy(buf + 8, &crc, 4);
+  memcpy(buf + 12, &a, largo);
+  WiFiStorage.write("/fs/ajuste", 0, buf, (12 + largo + 3) & ~3UL);
+  Almacen al;
+  al.begin();
+  Ajustes b;
+  VERDAD(al.cargar(b));
+  IGUAL(b.brillo, 37);
+  IGUAL_TEXTO(b.tokenAlertas, "0123456789abcdef0123456789abcdef");
+  IGUAL_TEXTO(b.claveRed, "clave12345");
+  IGUAL_TEXTO(b.tokenVision, "");
+}
+
+PRUEBA(ajustes_guardan_la_llave_de_vision) {
+  falso::borrarArchivos();
+  Almacen al;
+  VERDAD(al.begin());
+  Ajustes a;
+  strcpy(a.tokenVision, "fedcba9876543210fedcba9876543210");
+  al.guardar(a);
+  Ajustes b;
+  VERDAD(al.cargar(b));
+  IGUAL_TEXTO(b.tokenVision, "fedcba9876543210fedcba9876543210");
+}

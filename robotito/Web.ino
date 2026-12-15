@@ -18,6 +18,7 @@
 //                              -> alerta animada (info, success, warning, error). Acepta además la
 //                                 llave de alertas, que no sirve para nada más (ver /alerta/token)
 //   GET /alerta/token[?nuevo=1] -> la llave de alertas (la crea, o una nueva, si se pide)
+//   GET /vision/token[?nuevo=1] -> la llave de la visión del Mac: solo UDP, /reaccion y /e/durmiendo
 //   POST /chiste  {"pregunta":"..","remate":".."}   (llave normal; lo manda el Mac)
 //                                 -> la pregunta, y cuando terminó de pasar, el remate y una risa.
 //                                    409 si hay una alerta, otro chiste o es de noche
@@ -755,6 +756,19 @@ bool mismaLlave(const char *t, const char *llave) {
 bool llaveValida(const Peticion &p) { return mismaLlave(p.token, aj.token); }
 bool llaveAlertaValida(const Peticion &p) { return mismaLlave(p.token, aj.tokenAlertas); }
 
+// Llave que solo sirve para una cosa (alertas, visión): la crea si falta, o una nueva con
+// ?nuevo=1 (la anterior deja de servir), y la entrega.
+void entregarLlave(WiFiClient &c, const char *q, char *llave) {
+  if (!llave[0] || paramNum(q, "nuevo", 0) == 1) {
+    Identidad::nuevaLlave(llave);
+    almacen.guardar(aj);
+  }
+  cabeceras(c, 200, "application/json");
+  c.print(F("{\"token\":"));
+  jsonTexto(c, llave);
+  c.print('}');
+}
+
 // ---- POST /alerta (el JSON lo lee Alerta.h) ----------------------------------
 
 static const long MAX_ALERTA = 512;  // bytes del JSON
@@ -907,7 +921,11 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     c.print('}');
     return;
   }
-  if (!autorizado) { error(c, 401, "emparejar"); return; }
+  // La llave de la visión del Mac (#4) solo sirve para lo que ella pide: con una captura de sus
+  // paquetes no se maneja lo demás.
+  bool deVision = !autorizado && mismaLlave(p.token, aj.tokenVision) &&
+                  (!strcmp(ruta, "/reaccion") || !strcmp(ruta, "/e/durmiendo"));
+  if (!autorizado && !deVision) { error(c, 401, "emparejar"); return; }
 
   bool esOrden = strncmp(ruta, "/e/", 3) == 0 || strncmp(ruta, "/s/", 3) == 0 || strncmp(ruta, "/n/", 3) == 0 ||
                  !strcmp(ruta, "/mirar") || !strcmp(ruta, "/decir") || !strcmp(ruta, "/parpadear") || !strcmp(ruta, "/auto") || !strcmp(ruta, "/probar");
@@ -1009,14 +1027,9 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   } else if (strcmp(ruta, "/chiste") == 0) {
     atenderChiste(c, p);
   } else if (strcmp(ruta, "/alerta/token") == 0) {
-    if (!aj.tokenAlertas[0] || paramNum(q, "nuevo", 0) == 1) {
-      Identidad::nuevaLlave(aj.tokenAlertas);  // la anterior deja de servir
-      almacen.guardar(aj);
-    }
-    cabeceras(c, 200, "application/json");
-    c.print(F("{\"token\":"));
-    jsonTexto(c, aj.tokenAlertas);
-    c.print('}');
+    entregarLlave(c, q, aj.tokenAlertas);
+  } else if (strcmp(ruta, "/vision/token") == 0) {
+    entregarLlave(c, q, aj.tokenVision);
   } else if (strcmp(ruta, "/ajustes") == 0) {
     bool cambio = false;
     char raw[60], v[30];

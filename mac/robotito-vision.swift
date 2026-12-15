@@ -15,7 +15,7 @@
 //            ./robotito-vision ver      (además muestra en la terminal lo que ve)
 //
 // Datos en ~/Library/Application Support/Robotito/config.json (los mismos del emparejamiento):
-//   "ip"/"host", "token"            → Robotito
+//   "ip"/"host", "token_vision"     → Robotito (la llave de visión la pide instalar-vision.sh)
 //   "camara": {"ip", "host", "clave"} → la cámara (usuario "robotito")
 //   "vision": {"espejo": false, ...}   → ajustes opcionales (ver Ajustes más abajo)
 //   "comportamientos": {"guardian": true, "webhookGuardian": "https://hook...make.com/...", ...}
@@ -61,9 +61,11 @@ func leerConfig() -> [String: Any] {
 }
 
 let config = leerConfig()
-let llave = config["token"] as? String ?? ""
+// Una llave que solo sirve para la visión (UDP, /reaccion, /e/durmiendo): quien capture sus
+// paquetes no maneja lo demás (#4)
+let llave = config["token_vision"] as? String ?? ""
 if llave.count != 32 {
-    print("Este Mac no está emparejado con Robotito: python3 robotito-notificaciones.py emparejar")
+    print("Falta la llave de visión: bash mac/instalar-vision.sh (pide antes emparejar el Mac)")
     exit(1)
 }
 let cam = config["camara"] as? [String: Any] ?? [:]

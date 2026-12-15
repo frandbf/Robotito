@@ -289,6 +289,7 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /n/fin` | Quita el aviso |
 | `POST /alerta` | Alerta animada con título y detalle (JSON en el cuerpo). Acepta también la llave de alertas. `411` si falta `Content-Length`. Ver [Alertas desde Make.com](#alertas-desde-makecom) |
 | `GET /alerta/token` | La llave de alertas (la crea la primera vez). `?nuevo=1` la cambia: la anterior deja de servir |
+| `GET /vision/token` | La llave de la visión del Mac (la crea la primera vez): solo sirve para sus paquetes UDP, `/reaccion` y `/e/durmiendo`. `?nuevo=1` la cambia; después, `bash mac/instalar-vision.sh` |
 | `GET /reaccion?e=feliz&ms=3000&t=Hola` | Reacción a lo que ve la cámara (la manda `robotito-vision`): expresión por un rato, texto dicho (`v=0`: solo mostrado), mirar `mx`/`my` por `mms`, `pausa` = ms sin seguir la cara, `f=1` aunque esté ocupado. `409` si hay un aviso o es de noche |
 | `POST /chiste` | Chiste: `{"pregunta":"..","remate":".."}` (hasta 52 y 80 letras). Muestra la pregunta y, cuando terminó de pasar, el remate con una risa. `409` si hay una alerta u otro chiste, o es de noche. Ver [Chistes del LLM local](#chistes-del-llm-local) |
 | `GET /mirar?x=0.5&y=-1` | Mira hacia un punto (−1 a 1) durante 4 s |
