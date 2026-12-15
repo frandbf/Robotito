@@ -192,6 +192,7 @@ def correr_hook_de_claude(tmp_path, monkeypatch, config, evento="listo"):
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     monkeypatch.setattr(sys, "argv", ["robotito-claude.py", evento])
+    monkeypatch.setattr(modulo, "en_segundo_plano", lambda tarea: tarea())  # sin fork dentro de pytest
     modulo.main()
 
 
@@ -274,3 +275,23 @@ def test_quitar_deja_el_emparejamiento_y_lo_de_los_otros_servicios(tmp_path):
     for queda in ("config.json", "chistes.json", "robotito-claude.py", "robotito-notificaciones.py",
                   "Robotito Vision.app"):
         assert (soporte / queda).exists(), queda
+
+
+def test_el_hook_de_claude_vuelve_al_tiro_aunque_robotito_tarde(tmp_path, aparatos):
+    """Como lo corre Claude Code: un proceso aparte, con su salida en un pipe. Vuelve en menos de
+    1 s aunque Robotito tarde 3 s (o el nombre .local tarde 5 s en resolverse), y la cara igual
+    llega (#9)."""
+    a = puerto_libre()
+    robot = aparatos(a, demora=3)
+    ruta = tmp_path / "Library" / "Application Support" / "Robotito" / "config.json"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(json.dumps({"ip": f"127.0.0.1:{a}", "token": LLAVE}))
+    inicio = time.monotonic()
+    subprocess.run(["python3", os.path.join(MAC, "robotito-claude.py"), "listo"],
+                   env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}, capture_output=True, timeout=30)
+    assert time.monotonic() - inicio < 1.0
+    for _ in range(100):
+        if any(r.startswith("/reaccion?e=feliz") for r in robot.rutas):
+            break
+        time.sleep(0.1)
+    assert LLAVE in robot.llaves
