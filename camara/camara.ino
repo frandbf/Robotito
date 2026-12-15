@@ -273,7 +273,9 @@ esp_err_t enviarVideo(httpd_req_t *r) {
   if (httpd_req_async_handler_begin(r, &copia) != ESP_OK) return ESP_FAIL;
   mirando++;
   luzMirando();
-  if (xTaskCreate(tareaVideo, "video", 4096, copia, 5, nullptr) != pdPASS) {
+  // En el núcleo 1: en el 0 corre el WiFi, y con el video ahí la tarea del WiFi (ppTask) se caía
+  // con LoadProhibited cada ~15 s mientras la visión miraba (#89).
+  if (xTaskCreatePinnedToCore(tareaVideo, "video", 4096, copia, 5, nullptr, 1) != pdPASS) {
     mirando--;
     luzMirando();
     httpd_req_async_handler_complete(copia);
