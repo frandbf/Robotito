@@ -500,8 +500,8 @@ final class Comportamientos {
             if !presente && !despedido && fuera >= 90, let s = sentadoDesde, ultimaCara.timeIntervalSince(s) >= 300 {
                 despedido = true
                 reaccionar("despedida", ["e": "guino", "ms": "2500", "t": "¡Chao!"], espera: 60) {
-                    // y se duerme (despierta solo cuando te vuelve a ver)
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 4) {
+                    // y se duerme (despierta solo cuando te vuelve a ver); en estado.cola, o se cae (#75)
+                    estado.cola.asyncAfter(deadline: .now() + 4) {
                         pedirReaccion([:], ruta: "/e/durmiendo")
                     }
                 }
