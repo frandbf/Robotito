@@ -37,10 +37,12 @@ static float huellaExp(float x) {
 // Huellas del guion del final del archivo. Las de #29 son iguales a las de main salvo por el
 // remate del chiste, que ahora aparece hasta 1 ms antes (main sumaba "| 1" al plazo). Las de #8
 // cambian solo donde otra cara interrumpe la de un aviso (el guiño a los 281 s y la risa del
-// chiste): sin esas dos escenas, la huella de la rama es igual a la de main.
-static const uint64_t HUELLA_DIA_1 = 0x87403e4ef9a10f92ULL;
-static const uint64_t HUELLA_2_31 = 0xd6c92e8911fb01b0ULL;
-static const uint64_t HUELLA_CLASICO = 0x5701bdd481a8b92dULL;
+// chiste): sin esas dos escenas, la huella de la rama es igual a la de main. Las de #8 punto 1
+// cambian porque la animación usa segundosAnimacion() (millis módulo 2^23): con la fórmula de
+// antes (millis / 1000) dentro de esa función, la huella es igual a la anterior.
+static const uint64_t HUELLA_DIA_1 = 0x6a390e22d750ed7fULL;
+static const uint64_t HUELLA_2_31 = 0x1cadca7f049f5597ULL;
+static const uint64_t HUELLA_CLASICO = 0x5d0acc66d8975d45ULL;
 
 static const uint32_t DIA_1 = 86400000UL;             // un día encendido: todo andaba bien
 static const uint32_t DIA_25 = 0x80000000UL + 60000;  // pasado 2^31 ms (24,8 días)
@@ -326,6 +328,65 @@ PRUEBA(ojos_un_aviso_fuera_de_la_tabla_no_hace_nada) {
   IGUAL(o.aviso(), AVISO_NINGUNO);
   IGUAL(o.expresion(), FELIZ);
   IGUAL(o.cambios(), cambios);
+}
+
+// Cuántos de N cuadros seguidos (cada 20 ms) dibujan algo distinto del anterior, con la mirada
+// fija (sin microsaltos): lo que cambia es la animación, que depende de t = segundos encendido.
+static int cuadrosDistintos(uint32_t desde, Expresion e, int n) {
+  falso::ms = desde;
+  randomSeed(7);
+  Ojos o(ojoIzq, ojoDer);
+  o.setExpresion(e);
+  o.mirar(0.0f, 0.0f, 600000);
+  correr(o, 3000);  // que termine la transición
+  uint64_t antes = 0;
+  int distintos = 0;
+  for (int i = 0; i <= n; i++) {
+    falso::huella = 14695981039346656037ULL;
+    falso::ms += 20;
+    o.actualizar();
+    if (i > 0 && falso::huella != antes) distintos++;
+    antes = falso::huella;
+  }
+  return distintos;
+}
+
+PRUEBA(ojos_animan_igual_de_suave_el_dia_20) {
+  static const uint32_t DIA_20 = 20UL * 86400000UL;
+  for (Expresion e : {DURMIENDO, LLORANDO}) {  // las que más se mueven (Zzz y lágrimas)
+    int dia1 = cuadrosDistintos(DIA_1, e, 50), dia20 = cuadrosDistintos(DIA_20, e, 50);
+    VERDAD(dia1 >= 40);
+    VERDAD(dia20 * 4 >= dia1 * 3);  // en main: 6 de 50 (t solo avanzaba cada 125 ms)
+  }
+}
+
+static int cuadrosDistintosBoca(uint32_t desde, Expresion e, int n) {
+  falso::ms = desde;
+  randomSeed(7);
+  static Adafruit_ST7789 tft;
+  Boca b(tft, -1);
+  b.begin();
+  b.setEstilo(ESTILO_DIBUJO);
+  for (int i = 0; i < 150; i++) { falso::ms += 20; b.actualizar(e, false, AVISO_NINGUNO); }
+  uint64_t antes = 0;
+  int distintos = 0;
+  for (int i = 0; i <= n; i++) {
+    falso::huella = 14695981039346656037ULL;
+    falso::ms += 20;
+    b.actualizar(e, false, AVISO_NINGUNO);
+    if (i > 0 && falso::huella != antes) distintos++;
+    antes = falso::huella;
+  }
+  return distintos;
+}
+
+PRUEBA(boca_anima_igual_de_suave_el_dia_20) {
+  static const uint32_t DIA_20 = 20UL * 86400000UL;
+  // Llorando: la boca tiembla todo el rato. Las otras se mueven poco, y cuántos cuadros cambian
+  // depende más de la fase del seno que de la precisión.
+  int dia1 = cuadrosDistintosBoca(DIA_1, LLORANDO, 50), dia20 = cuadrosDistintosBoca(DIA_20, LLORANDO, 50);
+  VERDAD(dia1 >= 40);
+  VERDAD(dia20 * 4 >= dia1 * 3);  // en main: 15 de 50
 }
 
 PRUEBA(ojos_pensando_van_de_un_lado_a_otro_cada_2_a_4_5_s) {

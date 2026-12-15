@@ -725,7 +725,7 @@ private:
 
   void dibujarBocaDib(uint32_t now) {
     memset(_dNuevo, 0, sizeof(_dNuevo));
-    const float t = now / 1000.0f, te = (now - _inicioExpr) / 1000.0f, tk = constrain(_boqueo, 0.0f, 1.0f);
+    const float t = segundosAnimacion(now), te = (now - _inicioExpr) / 1000.0f, tk = constrain(_boqueo, 0.0f, 1.0f);
     OB o;
     switch (_expr) {
       case ESPERANDO: o.w = 24; o.y = 13 + sinf(t * 1.5f) * 0.5f; o.top = 8; o.bot = 8 + tk * 12; o.tongue = tk * 0.5f; boca(o); break;

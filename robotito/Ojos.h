@@ -719,7 +719,7 @@ private:
 
   // Hacia dónde miran los ojos y efectos propios de cada expresión
   void comportamiento(uint32_t now) {
-    float t = now / 1000.0f;
+    float t = segundosAnimacion(now);
     uint32_t enExpr = now - _inicioExpr;
     _offX = _offY = 0;
 
@@ -855,7 +855,7 @@ private:
   void dibujarOjo(Adafruit_SSD1306 &d, int ojo, uint32_t now, float baseX = ANCHO / 2, float esc = 1.0f) {
     const FormaOjo &s = _cur[ojo];
     bool esIzq = (ojo == 0);
-    float t = now / 1000.0f;
+    float t = segundosAnimacion(now);
 
     float parp = factorParpadeo(ojo, now);
     float apertura = _apCur[ojo] * parp;
@@ -1016,7 +1016,7 @@ private:
   void dibujarDibujo(Adafruit_SSD1306 &d, int ojo, uint32_t now) {
     const Dibujo &p = _dCur[ojo];
     const int s = (ojo == 0) ? 1 : -1;          // lado interno (hacia la nariz)
-    const float t = now / 1000.0f;
+    const float t = segundosAnimacion(now);
     float gx = constrain(_miraX / RANGO_X, -1.2f, 1.2f), gy = constrain(_miraY / RANGO_Y, -1.2f, 1.2f);
     float w = p.w, h = p.h, px = constrain(gx, -1.0f, 1.0f), py = constrain(gy, -1.0f, 1.0f);
     float ox = gx * 5 + _offX, oy = gy * 3 + _offY, bAng = p.bAng, bDy = p.bDy;
