@@ -1196,9 +1196,39 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   }
 }
 
+// Junta lo que se responde y lo manda al módulo WiFi en trozos de hasta 512 B: cada write es
+// una orden por SPI, y /estado hacía unas 80 (~80 ms de los ~150 de la respuesta). Lo que se
+// lee del cliente no pasa por aquí.
+class Respuesta : public WiFiClient {
+public:
+  explicit Respuesta(const WiFiClient &c) : WiFiClient(c) {}
+  size_t write(uint8_t b) override {
+    if (_n == sizeof(_b)) enviar();
+    _b[_n++] = b;
+    return 1;
+  }
+  size_t write(const uint8_t *d, size_t n) override {
+    if (n > sizeof(_b) - _n) {
+      enviar();
+      if (n >= sizeof(_b)) return WiFiClient::write(d, n);  // lo grande (la página) va directo
+    }
+    memcpy(_b + _n, d, n);
+    _n += n;
+    return n;
+  }
+  void enviar() {
+    if (_n) WiFiClient::write(_b, _n);
+    _n = 0;
+  }
+private:
+  uint8_t _b[512];
+  size_t _n = 0;
+};
+
 void atenderCliente() {
-  WiFiClient c = servidor.available();
-  if (!c) return;
+  WiFiClient cliente = servidor.available();
+  if (!cliente) return;
+  Respuesta c(cliente);
   Identidad::revolver(micros());  // el instante en que llega cada petición suma azar
   Peticion p;
   diagPaso(P_CLIENTE_LEER);
@@ -1210,6 +1240,7 @@ void atenderCliente() {
   if (p.larga) error(c, 414, "La direccion es muy larga: hasta 219 letras despues del ? (las tildes cuentan 6)");
   else if (modoRed == RED_CONFIG) atenderConfig(c, p);
   else atenderNormal(c, p);
+  c.enviar();
   if (p.largo > 0 && codigoRespondido >= 400) descartarCuerpo(c);
   delay(1);
   c.stop();
