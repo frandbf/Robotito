@@ -159,6 +159,15 @@ def conectar():
     return sqlite3.connect(f"file:{BD}?mode=ro", uri=True, timeout=2)
 
 
+def sin_acceso(e):
+    return ("macOS no me deja leer las notificaciones (" + str(e) + ").\n"
+            "Abre Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco,\n"
+            "activa la app desde donde lo ejecutas (Terminal o 'Robotito Avisos').")
+
+
+FALLOS_BD_MAX = 30  # vueltas seguidas sin poder leer la base (1 min): sale y launchd lo reinicia (#9)
+
+
 # ---- Texto -------------------------------------------------------------------
 
 # La pantalla solo tiene letras básicas (Robotito convierte las tildes y la ñ).
@@ -915,9 +924,7 @@ def main():
         bd = conectar()
         ultimo = bd.execute("select coalesce(max(rec_id), 0) from record").fetchone()[0]
     except sqlite3.Error as e:
-        sys.exit("macOS no me deja leer las notificaciones (" + str(e) + ").\n"
-                 "Abre Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco,\n"
-                 "activa la app desde donde lo ejecutas (Terminal o 'Robotito Avisos').")
+        sys.exit(sin_acceso(e))
 
     if sys.argv[1:] == ["apps"]:
         for app, n in bd.execute("select a.identifier, count(*) from record r join app a "
@@ -936,6 +943,7 @@ def main():
 
     print(f"Escuchando notificaciones (cada {CADA}s). Robotito: {ROBOTITO} (o {ROBOTITO_IP}). Ctrl+C para salir.")
     hora_enviada = 0
+    fallos_bd = 0
     chistes = Chistes() if CHISTES else None
     threading.Thread(target=Vigia().correr, daemon=True).start()
     while True:
@@ -950,8 +958,14 @@ def main():
                 filas = bd.execute(
                     "select r.rec_id, a.identifier, r.data from record r join app a using(app_id) "
                     "where r.rec_id > ? order by r.rec_id", (ultimo,)).fetchall()
-        except sqlite3.Error:
+        except sqlite3.Error as e:
+            fallos_bd += 1
+            if fallos_bd == 1:
+                print(hora(), f"✗ No puedo leer la base de notificaciones ({e}); sigo intentando")
+            if fallos_bd >= FALLOS_BD_MAX:
+                sys.exit(sin_acceso(e))
             continue
+        fallos_bd = 0
         nuevo = None
         for rec_id, bundle, datos in filas:
             ultimo = max(ultimo, rec_id)
