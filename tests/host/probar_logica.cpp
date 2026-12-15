@@ -130,3 +130,40 @@ PRUEBA(crc32_valor_de_referencia_y_por_partes) {
   IGUAL(crc32(crc32(0, d, 4), d + 4, 5), 0xCBF43926UL);
   IGUAL(crc32(0, d, 0), 0);
 }
+
+// ---- aDecimal (los números de la pantalla y del JSON) ------------------------------------
+
+static const char *dec(float v, uint8_t d, size_t max = 16) {
+  static char b[16];
+  aDecimal(b, max, v, d);
+  return b;
+}
+
+PRUEBA(aDecimal_redondea_con_los_decimales_pedidos) {
+  IGUAL_TEXTO(dec(27.14f, 1), "27.1");
+  IGUAL_TEXTO(dec(27.15f, 1), "27.2");
+  IGUAL_TEXTO(dec(9.95f, 1), "10.0");
+  IGUAL_TEXTO(dec(55.5f, 0), "56");
+  IGUAL_TEXTO(dec(931.4999f, 0), "931");
+  IGUAL_TEXTO(dec(0.98123f, 3), "0.981");
+  IGUAL_TEXTO(dec(1234.5f, 2), "1234.50");
+}
+
+PRUEBA(aDecimal_rellena_los_decimales_con_ceros) {
+  IGUAL_TEXTO(dec(1.005f, 3), "1.005");
+  IGUAL_TEXTO(dec(1.05f, 3), "1.050");
+  IGUAL_TEXTO(dec(2.0f, 3), "2.000");
+  IGUAL_TEXTO(dec(0.0f, 1), "0.0");
+}
+
+PRUEBA(aDecimal_negativos_y_el_cero_sin_signo) {
+  IGUAL_TEXTO(dec(-12.5f, 1), "-12.5");
+  IGUAL_TEXTO(dec(-0.04f, 1), "0.0");    // redondea a cero: sin "-"
+  IGUAL_TEXTO(dec(-0.4f, 0), "0");
+  IGUAL_TEXTO(dec(-0.6f, 0), "-1");
+  IGUAL_TEXTO(dec(-0.0005f, 3), "-0.001");
+}
+
+PRUEBA(aDecimal_recorta_al_tamano) {
+  IGUAL_TEXTO(dec(12345.6f, 1, 5), "1234");
+}

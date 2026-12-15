@@ -3,7 +3,9 @@
 #pragma once
 
 #include <ctype.h>
+#include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +104,17 @@ void textoLegible(const char *raw, char *out, size_t max) {
   char b[230];
   decodificar(raw, b, sizeof(b));
   utf8ACP437(b, out, max);
+}
+
+// v con dec decimales, solo con enteros: en esta placa snprintf no formatea %f, y
+// Print::print(float) arrastra la librería de doble precisión. Para números finitos.
+void aDecimal(char *out, size_t max, float v, uint8_t dec) {
+  long escala = 1;
+  for (uint8_t i = 0; i < dec; i++) escala *= 10;
+  long r = lroundf(fabsf(v) * escala);
+  const char *signo = (signbit(v) && r) ? "-" : "";  // sin "-" si redondea a cero
+  if (dec) snprintf(out, max, "%s%ld.%0*ld", signo, r / escala, (int)dec, r % escala);
+  else snprintf(out, max, "%s%ld", signo, r);
 }
 
 uint32_t crc32(uint32_t crc, const uint8_t *d, size_t n) {

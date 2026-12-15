@@ -125,21 +125,12 @@ bool leerPeticion(WiFiClient &c, Peticion &p) {
   return !primera;
 }
 
-// Escribe v con dec decimales usando solo enteros (Print::print(float) usa doble precisión
-// y arrastra la librería). NaN o infinito: null (para que el JSON siga siendo válido).
+// v con dec decimales en el JSON. NaN o infinito: null (para que el JSON siga siendo válido).
 void decimal(Print &p, float v, uint8_t dec) {
   if (isnan(v) || isinf(v)) { p.print(F("null")); return; }
-  long escala = 1;
-  for (uint8_t i = 0; i < dec; i++) escala *= 10;
-  long r = lroundf(fabsf(v) * escala);
-  if (v < 0 && r) p.print('-');
-  p.print(r / escala);
-  if (dec) {
-    p.print('.');
-    long f = r % escala;
-    for (long d = escala / 10; d > 1 && f < d; d /= 10) p.print('0');
-    p.print(f);
-  }
+  char b[16];
+  aDecimal(b, sizeof(b), v, dec);
+  p.print(b);
 }
 
 void utf8ACP437(const char *b, char *out, size_t max);

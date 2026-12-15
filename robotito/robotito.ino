@@ -422,12 +422,11 @@ void datosSistema() {
   boca.datoInterno(3, "AVISOS", v);
 }
 
-// Número con 0 o 1 decimal + sufijo. (En esta placa snprintf no formatea %f.)
+// Número con dec decimales + sufijo, para la pantalla
 void numero(char *v, size_t n, float x, uint8_t dec, const char *sufijo) {
-  long m = lroundf(fabsf(x) * (dec ? 10 : 1));
-  const char *signo = (x < 0 && m != 0) ? "-" : "";
-  if (dec) snprintf(v, n, "%s%ld.%ld%s", signo, m / 10, m % 10, sufijo);
-  else snprintf(v, n, "%s%ld%s", signo, m, sufijo);
+  aDecimal(v, n, x, dec);
+  size_t k = strlen(v);
+  snprintf(v + k, n - k, "%s", sufijo);
 }
 
 // "27.1°C" (en la fuente de la pantalla, \xF8 es el símbolo de grado)
