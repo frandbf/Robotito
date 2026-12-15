@@ -55,6 +55,8 @@ jobs:
             echo "::error::El .bin pesa $tam bytes y pasa el límite de $LIMITE_BIN: ya no cabría en la actualización por WiFi."
             exit 1
           fi
+      - name: Memoria dinámica antes del bloque del diagnóstico
+        run: bash .github/scripts/ram.sh build/robotito.ino.elf | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Crecimiento del .bin frente a la base
         if: github.event_name == 'pull_request'
         env:
