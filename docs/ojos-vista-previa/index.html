@@ -30,9 +30,7 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .b-hoy{color:#16181b;background:var(--acc)}.b-nueva{color:#16181b;background:var(--new)}.b-derivada{color:#16181b;background:var(--der)}
 .when{margin:12px 0 0;font-size:17px}
 .anim{margin:6px 0 0;color:var(--soft)}
-.ref{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
-.ref img{width:150px;image-rendering:pixelated;border-radius:8px;background:#fff;display:block}
-.ref .none{width:150px;height:75px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--soft);font-size:13px;text-align:center}
+.ref{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
 .ref p{margin:0;color:var(--soft);font-size:14px}.ref b{color:var(--ink)}
 .ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 button{font:inherit;font-weight:700;color:var(--ink);background:#2b3036;border:1px solid #3a4048;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer}
@@ -45,7 +43,7 @@ h2+p{margin:0 0 14px;color:var(--soft)}
 .tile{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:10px;text-align:left;display:block;width:100%;min-height:0}
 .tile canvas{display:block;width:100%;aspect-ratio:264/64;image-rendering:pixelated;background:#000;border-radius:6px}
 .tile .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px}
-.tile .n{font-weight:900;font-size:16px}.tile .r{font-size:13px;color:var(--soft);white-space:nowrap}
+.tile .n{font-weight:900;font-size:16px}
 .tile[aria-current=true]{border-color:var(--acc)}
 .mouthWrap{display:flex;justify-content:center;margin-top:clamp(10px,2vw,22px)}
 .mscr{width:min(62%,560px);background:var(--bezel);border-radius:12px;padding:clamp(6px,1vw,12px);box-shadow:inset 0 0 0 2px #000,inset 0 3px 8px #000}
@@ -55,13 +53,13 @@ h2+p{margin:0 0 14px;color:var(--soft)}
 .tile canvas.mo{width:46%;aspect-ratio:80/32;margin:6px auto 0;background:#000}
 .foot{color:var(--soft);font-size:14px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:760px){.info{grid-template-columns:1fr}}
-@media(max-width:600px){.mscr{width:88%}.screens{gap:8px}.stage{border-radius:18px}.ref img,.ref .none{width:110px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mscr{width:88%}.screens{gap:8px}.stage{border-radius:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
   <h1>Ojos nuevos de Robotito</h1>
-  <p class="sub">Las 23 expresiones redibujadas con el estilo de tus imágenes: los ojos a 128 × 64 píxeles en blanco y negro (pantallas OLED) y la boca a color, como matriz de 80 × 32 puntos en la pantalla grande.</p>
+  <p class="sub">Las 23 expresiones de Robotito: los ojos a 128 × 64 píxeles en blanco y negro (pantallas OLED) y la boca a color, como matriz de 80 × 32 puntos en la pantalla grande.</p>
 
   <section class="stage" aria-label="Pantallas de los ojos">
     <div class="screens" id="stageScr">
@@ -95,10 +93,10 @@ h2+p{margin:0 0 14px;color:var(--soft)}
   <div class="grid" id="gHoy"></div>
 
   <h2>Las 10 nuevas</h2>
-  <p>Salen de tus imágenes y suman reacciones para la cámara, los avisos y Claude.</p>
+  <p>Suman reacciones para la cámara, los avisos y Claude.</p>
   <div class="grid" id="gNew"></div>
 
-  <p class="foot">Simulación en el navegador: los tamaños y tiempos son los que usaría el programa del Robotito, pero se afinan al verlos en las pantallas reales. Las referencias son tus imágenes de «Caritas v1» (ojos: #1–25; caras completas con boca: #26–41).</p>
+  <p class="foot">Simulación en el navegador: los tamaños y tiempos son los que usaría el programa del Robotito, pero se afinan al verlos en las pantallas reales.</p>
 </div></main>
 
 <script>
@@ -134,60 +132,60 @@ function base(g) {
 // ---- las 23 expresiones -------------------------------------------------------
 // f(t, i, g): t segundos, i ojo (0 izq, 1 der), g mirada {x,y} en -1..1
 const E = [
- {id:'esperando', k:'hoy', ref:4, refTxt:'Ojo neutro y atento, con cejas', when:'En reposo. Te sigue con la cámara y mira a su alrededor.', anim:'Saltos de mirada, parpadeo y un leve paralaje del ojo entero.',
+ {id:'esperando', k:'hoy', refTxt:'Ojo neutro y atento, con cejas', when:'En reposo. Te sigue con la cámara y mira a su alrededor.', anim:'Saltos de mirada, parpadeo y un leve paralaje del ojo entero.',
   f(t,i,g){ const p = base(g); p.lid = blink(t,1); return p; }},
- {id:'pensando', k:'hoy', ref:8, refTxt:'Mirando arriba, una ceja arqueada', when:'Secuencia «idea», o cuando le pides que piense.', anim:'Mira arriba alternando de lado; una ceja sube y la otra se frunce.',
+ {id:'pensando', k:'hoy', refTxt:'Mirando arriba, una ceja arqueada', when:'Secuencia «idea», o cuando le pides que piense.', anim:'Mira arriba alternando de lado; una ceja sube y la otra se frunce.',
   f(t,i,g){ const side = Math.sin(t*0.75) > 0 ? -1 : 1; const p = base({x: side*0.65 + Math.sin(t*2)*0.05, y:-0.85});
    if (i===0) { p.brow.dy=-5; p.brow.cur=6; } else { p.brow.ang=3; p.lid=0.2; p.tilt=0.2; } p.lid = Math.max(p.lid, blink(t,2,5)); return p; }},
- {id:'durmiendo', k:'derivada', ref:23, refTxt:'Ojos cerrados con pestañas y «Zzz»', when:'Tras un rato quieto, o de noche.', anim:'Respira, y las Z suben por el ojo derecho.',
+ {id:'durmiendo', k:'derivada', refTxt:'Ojos cerrados con pestañas y «Zzz»', when:'Tras un rato quieto, o de noche.', anim:'Respira, y las Z suben por el ojo derecho.',
   f(t,i,g){ const p = base({x:0,y:0}); p.shape='sleep'; p.oy = 4 + Math.sin(t*1.3)*1.5; p.brow.dy=4; p.brow.ang=-1; p.brow.cur=2; if (i===1) p.fx.push('zzz'); return p; }},
- {id:'feliz', k:'derivada', ref:24, refTxt:'El ojo cerrado de la #24, en ambos lados', when:'Al saludarte, o cuando le devuelves la sonrisa.', anim:'Ojos ∩ ∩ que rebotan suave, cejas arriba.',
+ {id:'feliz', k:'derivada', refTxt:'El ojo cerrado del guiño, en ambos lados', when:'Al saludarte, o cuando le devuelves la sonrisa.', anim:'Ojos ∩ ∩ que rebotan suave, cejas arriba.',
   f(t,i,g){ const p = base({x:0,y:0}); p.shape='happy'; p.oy = 2 + bounce(t,4,3); p.brow.dy=-4; p.brow.cur=5; return p; }},
- {id:'triste', k:'hoy', ref:12, refTxt:'Mirando arriba con párpados caídos', when:'Alerta de error.', anim:'Pupilas grandes y brillantes, párpado caído hacia afuera, se balancea.',
+ {id:'triste', k:'hoy', refTxt:'Mirando arriba con párpados caídos', when:'Alerta de error.', anim:'Pupilas grandes y brillantes, párpado caído hacia afuera, se balancea.',
   f(t,i,g){ const p = base({x:Math.sin(t*0.6)*0.25, y:-0.55}); p.pr=12; p.hl=2; p.lid=Math.max(0.28,blink(t,3,6)); p.tilt=-0.5; p.brow.ang=-5; p.brow.dy=-1; return p; }},
- {id:'enojado', k:'hoy', ref:5, refTxt:'Cejas gruesas en V', when:'Cuando lo sacudes demasiado o algo sale mal.', anim:'Ceño y párpado en V; tiembla al enojarse.',
+ {id:'enojado', k:'hoy', refTxt:'Cejas gruesas en V', when:'Cuando lo sacudes demasiado o algo sale mal.', anim:'Ceño y párpado en V; tiembla al enojarse.',
   f(t,i,g){ const p = base(wander(t,3,0.4,0.2,1.6)); p.pr=10; p.lid=Math.max(0.3,blink(t,4)); p.tilt=0.55; p.brow.ang=7; p.brow.th=7; p.brow.dy=4; p.brow.cur=1;
    const c = t % 4; if (c < 0.5) p.ox += Math.sin(t*55)*2*(1-c/0.5); return p; }},
- {id:'sorprendido', k:'hoy', ref:7, refTxt:'Cejas arriba, pupilas chicas, líneas de susto', when:'Alerta de advertencia o un movimiento brusco.', anim:'Ojos redondos que crecen de golpe, pupilas mínimas y líneas que vibran.',
+ {id:'sorprendido', k:'hoy', refTxt:'Cejas arriba, pupilas chicas, líneas de susto', when:'Alerta de advertencia o un movimiento brusco.', anim:'Ojos redondos que crecen de golpe, pupilas mínimas y líneas que vibran.',
   f(t,i,g){ const p = base({x:0,y:-0.1}); const c = t % 3, pop = c < 0.25 ? Math.sin(c/0.25*Math.PI)*5 : 0;
    p.w = 52 + pop; p.h = 50 + pop; p.pr = 6; p.brow.dy = -8; p.brow.cur = 6; p.oy = -2; p.fx.push('shake'); p.lid = blink(t,5,5.5); return p; }},
- {id:'confundido', k:'hoy', ref:3, refTxt:'Una ceja alzada y la otra fruncida', when:'Cuando recibe algo que no entiende.', anim:'Ladea la cabeza: un ojo sube y el otro baja; la mirada va y viene.',
+ {id:'confundido', k:'hoy', refTxt:'Una ceja alzada y la otra fruncida', when:'Cuando recibe algo que no entiende.', anim:'Ladea la cabeza: un ojo sube y el otro baja; la mirada va y viene.',
   f(t,i,g){ const p = base({x:Math.sin(t*1.4)*0.6, y:0}); const tilt = Math.sin(t*1.1)*3;
    if (i===0) { p.brow.dy=-7; p.brow.cur=6; p.oy -= tilt; } else { p.brow.ang=4; p.brow.dy=2; p.h=40; p.lid=0.22; p.tilt=0.3; p.oy += tilt; }
    p.lid = Math.max(p.lid, blink(t,6)); return p; }},
- {id:'cansado', k:'hoy', ref:17, refTxt:'Párpados a media asta, mirando arriba', when:'Pausa activa: «llevas 50 min sentado».', anim:'Párpados pesados, parpadeo lento, la mirada se arrastra.',
+ {id:'cansado', k:'hoy', refTxt:'Párpados a media asta, mirando arriba', when:'Pausa activa: «llevas 50 min sentado».', anim:'Párpados pesados, parpadeo lento, la mirada se arrastra.',
   f(t,i,g){ const p = base({x:Math.sin(t*0.4)*0.35, y:-0.35}); const l = (t % 5); const slow = l < 0.7 ? Math.sin(l/0.7*Math.PI) : 0;
    p.lid = Math.max(0.5, slow); p.tilt=-0.15; p.brow.dy=1; p.brow.ang=-1; p.brow.cur=2; return p; }},
- {id:'guiño', k:'hoy', ref:24, refTxt:'Un ojo abierto y el otro cerrado en arco', when:'Despedida: «¡Chao!».', anim:'El ojo derecho se cierra con pestañas; el izquierdo mira con brillo.',
+ {id:'guiño', k:'hoy', refTxt:'Un ojo abierto y el otro cerrado en arco', when:'Despedida: «¡Chao!».', anim:'El ojo derecho se cierra con pestañas; el izquierdo mira con brillo.',
   f(t,i,g){ const p = base({x:0.25,y:-0.2}); if (i===0) { p.brow.dy=-4; p.brow.cur=5; p.pr=12; } else { p.shape='happy'; p.lash=1; p.brow.ang=2; p.brow.dy=2; p.oy=3; } return p; }},
- {id:'enamorado', k:'hoy', ref:13, refTxt:'Corazones', when:'Secuencia «enamorarse».', anim:'Un corazón negro late dentro de cada ojo.',
+ {id:'enamorado', k:'hoy', refTxt:'Corazones', when:'Secuencia «enamorarse».', anim:'Un corazón negro late dentro de cada ojo.',
   f(t,i,g){ const p = base(wander(t,7,0.3,0.2,2)); p.shape='heart'; p.beat = Math.pow(Math.abs(Math.sin(t*4.5)),6); p.brow.dy=-4; p.brow.cur=5; return p; }},
- {id:'mareado', k:'hoy', ref:18, refTxt:'Formas irregulares, pupilas desalineadas', when:'Al sacudirlo.', anim:'Las pupilas giran en círculos, cada una al revés, y el ojo se deforma.',
+ {id:'mareado', k:'hoy', refTxt:'Formas irregulares, pupilas desalineadas', when:'Al sacudirlo.', anim:'Las pupilas giran en círculos, cada una al revés, y el ojo se deforma.',
   f(t,i,g){ const s = i===0 ? 1 : -1, a = t*3.2*s; const p = base({x:0,y:0}); p.px = Math.cos(a)*0.7; p.py = Math.sin(a)*0.7; p.ox = 0; p.oy = 0;
    p.w = 52 + Math.sin(t*2.2+i)*5; p.h = 44 + Math.cos(t*2.6+i)*5; p.pr = 9; p.brow.ang = Math.sin(t*2+i*2)*5; p.brow.dy = Math.cos(t*1.7+i)*2; return p; }},
- {id:'risa', k:'derivada', ref:null, refTxt:'Sin imagen: sale del guiño (#24)', when:'Con el remate de un chiste.', anim:'Ojos ∩ apretados que rebotan rápido, cejas muy arriba.',
+ {id:'risa', k:'derivada', refTxt:'Sale del guiño', when:'Con el remate de un chiste.', anim:'Ojos ∩ apretados que rebotan rápido, cejas muy arriba.',
   f(t,i,g){ const p = base({x:0,y:0}); p.shape='laugh'; p.oy = 3 + bounce(t,11,4); p.brow.dy=-7; p.brow.cur=6; p.brow.ang=-1; return p; }},
  // ---- nuevas
- {id:'emocionado', k:'nueva', ref:21, refTxt:'Pupilas enormes con brillos y destellos', when:'Saludo cuando vuelves, o un aviso bueno.', anim:'Pupilas gigantes con destellos que titilan y un saltito.',
+ {id:'emocionado', k:'nueva', refTxt:'Pupilas enormes con brillos y destellos', when:'Saludo cuando vuelves, o un aviso bueno.', anim:'Pupilas gigantes con destellos que titilan y un saltito.',
   f(t,i,g){ const p = base({x:g.x*0.3,y:g.y*0.3}); p.pr=19; p.hl=0; p.fx.push('sparkle'); p.oy += bounce(t,3,2); p.brow.dy=-5; p.brow.cur=5; p.lid = blink(t,8,5); return p; }},
- {id:'ko', k:'nueva', ref:22, refTxt:'Ojos en X con cejas', when:'Alerta grave, o si se cae.', anim:'Cruces que se mecen.',
+ {id:'ko', k:'nueva', refTxt:'Ojos en X con cejas', when:'Alerta grave, o si se cae.', anim:'Cruces que se mecen.',
   f(t,i,g){ const p = base({x:0,y:0}); p.shape='x'; p.rot = Math.sin(t*2+i)*0.18; p.oy=2; p.brow.dy=-2; p.brow.ang=-2; return p; }},
- {id:'aburrido', k:'nueva', ref:25, refTxt:'Párpado pesado que tapa media pupila', when:'Mucho rato sin nada que hacer.', anim:'Párpado plano y pesado; de vez en cuando mira de reojo.',
+ {id:'aburrido', k:'nueva', refTxt:'Párpado pesado que tapa media pupila', when:'Mucho rato sin nada que hacer.', anim:'Párpado plano y pesado; de vez en cuando mira de reojo.',
   f(t,i,g){ const side = Math.floor(t/5)%2 ? 0.55 : -0.1; const p = base({x:side, y:0.1}); p.pr=9; p.lid=Math.max(0.5, blink(t,9,7)); p.brow.dy=3; p.brow.cur=0; return p; }},
- {id:'concentrado', k:'nueva', ref:25, refTxt:'La #25 con las cejas bajas', when:'Mientras Claude trabaja.', anim:'Pupilas chicas y fijas, ceño suave, mirada que casi no se mueve.',
+ {id:'concentrado', k:'nueva', refTxt:'Como «aburrido», con las cejas bajas', when:'Mientras Claude trabaja.', anim:'Pupilas chicas y fijas, ceño suave, mirada que casi no se mueve.',
   f(t,i,g){ const p = base({x:Math.sin(t*6)*0.04, y:0.15}); p.pr=7; p.lid=Math.max(0.3, blink(t,10,6)); p.tilt=0.2; p.brow.dy=3; p.brow.ang=3; p.brow.cur=1; return p; }},
- {id:'tímido', k:'nueva', ref:14, refTxt:'Cejas caídas, mirando abajo de reojo', when:'Cuando lo miras de frente un rato.', anim:'Te mira un segundo, baja la vista hacia un lado y se sonroja.',
+ {id:'tímido', k:'nueva', refTxt:'Cejas caídas, mirando abajo de reojo', when:'Cuando lo miras de frente un rato.', anim:'Te mira un segundo, baja la vista hacia un lado y se sonroja.',
   f(t,i,g){ const c = t % 4, look = c < 1 ? {x:0,y:-0.1} : {x:-0.7, y:0.7}; const p = base(look); p.low=0.15; p.brow.ang=-3; p.brow.dy=-1; p.fx.push('blush'); p.lid = blink(t,11); return p; }},
- {id:'escéptico', k:'nueva', ref:3, refTxt:'Una ceja alzada y el otro ojo entrecerrado', when:'Ante algo dudoso.', anim:'Mira de reojo con un ojo entrecerrado y la otra ceja muy arriba.',
+ {id:'escéptico', k:'nueva', refTxt:'Una ceja alzada y el otro ojo entrecerrado', when:'Ante algo dudoso.', anim:'Mira de reojo con un ojo entrecerrado y la otra ceja muy arriba.',
   f(t,i,g){ const p = base({x:-0.6,y:0}); if (i===0) { p.lid=0.45; p.tilt=0.15; p.brow.ang=4; p.brow.dy=4; p.brow.cur=1; } else { p.brow.dy=-8; p.brow.cur=6; }
    p.lid = Math.max(p.lid, blink(t,12,6)); return p; }},
- {id:'asustado', k:'nueva', ref:2, refTxt:'Ojos chicos, cejas altas', when:'Ruido o movimiento repentino.', anim:'Ojos altos y chicos, pupilas mínimas, tiembla.',
+ {id:'asustado', k:'nueva', refTxt:'Ojos chicos, cejas altas', when:'Ruido o movimiento repentino.', anim:'Ojos altos y chicos, pupilas mínimas, tiembla.',
   f(t,i,g){ const p = base(wander(t,13,0.3,0.1,0.7)); p.w=40; p.h=48; p.pr=5; p.brow.dy=-7; p.brow.ang=-3; p.brow.cur=5; p.ox += Math.sin(t*60)*1; p.fx.push('shake'); return p; }},
- {id:'llorando', k:'nueva', ref:9, refTxt:'Ojos cerrados con lágrimas', when:'Varias alertas de error seguidas.', anim:'Ojos apretados, cejas tristes y lágrimas que caen.',
+ {id:'llorando', k:'nueva', refTxt:'Ojos cerrados con lágrimas', when:'Varias alertas de error seguidas.', anim:'Ojos apretados, cejas tristes y lágrimas que caen.',
   f(t,i,g){ const p = base({x:0,y:0}); p.shape='cry'; p.oy = 2 + Math.sin(t*9)*0.8; p.brow.ang=-6; p.brow.dy=-1; p.fx.push('tears'); return p; }},
- {id:'preocupado', k:'nueva', ref:10, refTxt:'Formas caídas, preocupado', when:'Postura: «endereza la espalda».', anim:'Párpados caídos hacia afuera, pupilas chicas que miran abajo.',
+ {id:'preocupado', k:'nueva', refTxt:'Formas caídas, preocupado', when:'Postura: «endereza la espalda».', anim:'Párpados caídos hacia afuera, pupilas chicas que miran abajo.',
   f(t,i,g){ const p = base({x:Math.sin(t*0.9)*0.4, y:0.5}); p.pr=9; p.lid=Math.max(0.3,blink(t,14)); p.tilt=-0.5; p.brow.ang=-5; p.brow.dy=-3; p.oy += Math.sin(t*1.5)*1; return p; }},
- {id:'furioso', k:'nueva', ref:11, refTxt:'Pupilas mínimas, cejas fruncidas', when:'Guardián: alguien usa tu Mac sin ti.', anim:'Pupilas diminutas, cejas extremas y temblor constante.',
+ {id:'furioso', k:'nueva', refTxt:'Pupilas mínimas, cejas fruncidas', when:'Guardián: alguien usa tu Mac sin ti.', anim:'Pupilas diminutas, cejas extremas y temblor constante.',
   f(t,i,g){ const p = base(wander(t,15,0.5,0.2,0.9)); p.pr=4; p.hl=0; p.lid=0.18; p.tilt=0.65; p.brow.ang=8; p.brow.th=8; p.brow.dy=4; p.brow.cur=0; p.ox += Math.sin(t*45)*1.5; return p; }},
 ];
 
@@ -346,53 +344,53 @@ function bocaO(c, x, y, rx, ry, lengua) {               // "o"
 }
 // m(c, t, tk): t segundos, tk cuánto habla (0..1)
 const M = {
- esperando:  { ref:26, txt:'Sonrisa suave cerrada (como la de #26, centrada)', anim:'Respira apenas; al hablar se abre.',
+ esperando:  { txt:'Sonrisa suave cerrada, centrada', anim:'Respira apenas; al hablar se abre.',
    m(c,t,tk){ boca(c,{w:24, y:13 + Math.sin(t*1.5)*0.5, top:8, bot:8 + tk*12, tongue:tk*0.5}); }},
- pensando:   { ref:0, txt:'Sin imagen: «mmm» corrido a un lado', anim:'La boquita se corre al lado hacia donde mira, y se mueve un poco.',
+ pensando:   { txt:'«mmm» corrido a un lado', anim:'La boquita se corre al lado hacia donde mira, y se mueve un poco.',
    m(c,t,tk){ const side = Math.sin(t*0.75) > 0 ? -1 : 1; boca(c,{x:40 + side*8 + Math.sin(t*3)*0.8, y:17, w:12, lt:side*1, rt:-side*1, top:0, bot:tk*8}); }},
- durmiendo:  { ref:0, txt:'Sin imagen: «o» chiquita', anim:'Respira lento: la «o» se abre y se cierra.',
+ durmiendo:  { txt:'«o» chiquita', anim:'Respira lento: la «o» se abre y se cierra.',
    m(c,t,tk){ const b = (Math.sin(t*1.3) + 1) / 2; bocaO(c, 40, 18, 2.6 + b*1.6, 2.4 + b*2.4 + tk*3, false); }},
- feliz:      { ref:0, txt:'Sin imagen: sonrisa ancha cerrada ‿', anim:'Rebota junto con los ojos.',
+ feliz:      { txt:'sonrisa ancha cerrada ‿', anim:'Rebota junto con los ojos.',
    m(c,t,tk){ const y = 11 + (2 + bounce(t,4,3)) * 0.5; boca(c,{w:38, y, top:13, bot:13 + tk*12, th:3, tongue:tk*0.6, dimple:0}); }},
- triste:     { ref:0, txt:'Sin imagen: arco hacia abajo ⌒', anim:'Le tiembla el labio.',
+ triste:     { txt:'arco hacia abajo ⌒', anim:'Le tiembla el labio.',
    m(c,t,tk){ boca(c,{w:26, y:21, top:-12 + Math.sin(t*22)*0.7, bot:-12 + tk*10}); }},
- enojado:    { ref:41, txt:'Abierta hacia abajo, con lengua', anim:'Cada tanto tiembla, como los ojos.',
+ enojado:    { txt:'Abierta hacia abajo, con lengua', anim:'Cada tanto tiembla, como los ojos.',
    m(c,t,tk){ const q = t % 4, sh = q < 0.5 ? Math.sin(t*55)*1.5*(1 - q/0.5) : 0; boca(c,{x:40 + sh, y:20, w:26, top:-14, bot:-2 + tk*6, tongue:0.6}); }},
- sorprendido:{ ref:30, txt:'«o» chica con lengua', anim:'Late junto con el «pop» de los ojos.',
+ sorprendido:{ txt:'«o» chica con lengua', anim:'Late junto con el «pop» de los ojos.',
    m(c,t,tk){ const q = t % 3, pop = q < 0.25 ? Math.sin(q/0.25*Math.PI) : 0; bocaO(c, 40, 16, 5 + pop*1.5, 6 + pop*2 + tk*2, true); }},
- confundido: { ref:33, txt:'Zigzag', anim:'El zigzag avanza; al hablar crece.',
+ confundido: { txt:'Zigzag', anim:'El zigzag avanza; al hablar crece.',
    m(c,t,tk){ onda(c, 40, 16, 46, 5, 3 + tk*2, t*4, true); }},
- cansado:    { ref:32, txt:'«D» abierta hacia abajo, con lengua', anim:'Cada 5 s bosteza: se abre lento y se cierra.',
+ cansado:    { txt:'«D» abierta hacia abajo, con lengua', anim:'Cada 5 s bosteza: se abre lento y se cierra.',
    m(c,t,tk){ const l = t % 5, y = l < 1.6 ? Math.sin(l/1.6*Math.PI) : 0; boca(c,{w:20 + y*6, y:20 - y*2, top:-12 - y*8, bot:0 + y*2 + tk*3, tongue:0.7}); }},
- 'guiño':    { ref:26, txt:'Sonrisa ladeada con hoyuelo', anim:'La sonrisa sube hacia el lado del guiño.',
+ 'guiño':    { txt:'Sonrisa ladeada con hoyuelo', anim:'La sonrisa sube hacia el lado del guiño.',
    m(c,t,tk){ boca(c,{x:41, y:14, w:26, lt:-1, rt:-4, top:8, bot:8 + tk*10, cx:2, dimple:1}); }},
- enamorado:  { ref:36, txt:'Sonrisa abierta grande, con lengua', anim:'Late al ritmo de los corazones.',
+ enamorado:  { txt:'Sonrisa abierta grande, con lengua', anim:'Late al ritmo de los corazones.',
    m(c,t,tk){ const b = Math.pow(Math.abs(Math.sin(t*4.5)),6); boca(c,{w:34 + b*3, y:9, top:2, bot:24 + b*2 + tk*3, tongue:0.6}); }},
- mareado:    { ref:31, txt:'Abierta y chueca', anim:'Se tambalea de lado a lado.',
+ mareado:    { txt:'Abierta y chueca', anim:'Se tambalea de lado a lado.',
    m(c,t,tk){ const s = Math.sin(t*2.2); boca(c,{x:40 + s*5, y:17, w:22, lt:s*3, rt:-s*3, top:-3, bot:10 + tk*4, tongue:0.6}); }},
- risa:       { ref:29, txt:'Sonrisa enorme con dientes (el diente separado)', anim:'Se abre y se cierra rápido: «ja-ja-ja».',
+ risa:       { txt:'Sonrisa enorme con dientes (el diente separado)', anim:'Se abre y se cierra rápido: «ja-ja-ja».',
    m(c,t,tk){ const j = Math.abs(Math.sin(t*11)); boca(c,{w:46, y:7 + (3 + bounce(t,11,4))*0.4, top:-1, bot:16 + j*9, teethT:5, gaps:[-0.55,-0.25,0.08,0.2,0.5], tongue:0.6}); }},
- emocionado: { ref:28, txt:'Muy abierta, dientes arriba y lengua', anim:'Rebota con los ojos y se abre más al hablar.',
+ emocionado: { txt:'Muy abierta, dientes arriba y lengua', anim:'Rebota con los ojos y se abre más al hablar.',
    m(c,t,tk){ boca(c,{w:38, y:7 + bounce(t,3,2), top:0, bot:24 + tk*3, teethT:4, tongue:0.8}); }},
- ko:         { ref:27, txt:'Abierta, con la lengua afuera', anim:'La lengua cuelga y se balancea.',
+ ko:         { txt:'Abierta, con la lengua afuera', anim:'La lengua cuelga y se balancea.',
    m(c,t,tk){ boca(c,{w:26, y:14, top:-8, bot:10 + tk*3, lt:2, rt:2});
      c.save(); c.translate(46, 18); c.rotate(Math.sin(t*2)*0.25); c.fillStyle = COL.P; c.beginPath(); c.roundRect(-3.5, 0, 7.5, 12, 3.8); c.fill();
      c.strokeStyle = COL.R; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0.3, 2); c.lineTo(0.3, 8); c.stroke(); c.restore(); }},
- aburrido:   { ref:0, txt:'Sin imagen: línea plana', anim:'Cada 6 s suspira: se abre un poquito.',
+ aburrido:   { txt:'línea plana', anim:'Cada 6 s suspira: se abre un poquito.',
    m(c,t,tk){ const l = t % 6, sus = l < 1.2 ? Math.sin(l/1.2*Math.PI) : 0; boca(c,{x:42, y:17, w:20, lt:0, rt:-1, top:-0.5, bot:-0.5 + sus*6 + tk*6}); }},
- concentrado:{ ref:0, txt:'Sin imagen: línea chica con la puntita de la lengua', anim:'La puntita de la lengua se mueve de lado.',
+ concentrado:{ txt:'línea chica con la puntita de la lengua', anim:'La puntita de la lengua se mueve de lado.',
    m(c,t,tk){ const x = 45 + Math.sin(t*6)*1; c.fillStyle = COL.P; c.beginPath(); c.ellipse(x, 17.5, 2.6, 2.8, 0, 0, Math.PI); c.fill(); boca(c,{y:16, w:16, top:0.5, bot:0.5 + tk*6}); }},
- 'tímido':   { ref:35, txt:'Sonrisita chica, a un lado', anim:'Se corre con la mirada y tiembla cuando la desvía.',
+ 'tímido':   { txt:'Sonrisita chica, a un lado', anim:'Se corre con la mirada y tiembla cuando la desvía.',
    m(c,t,tk){ const away = (t % 4) >= 1; boca(c,{x:away ? 34 + Math.sin(t*30)*0.5 : 38, y:15, w:12, lt:-1, rt:0, top:5, bot:5 + tk*6, cx:1}); }},
- 'escéptico':{ ref:40, txt:'Abierta pequeña, torcida a un lado', anim:'Se tuerce más de a ratos.',
+ 'escéptico':{ txt:'Abierta pequeña, torcida a un lado', anim:'Se tuerce más de a ratos.',
    m(c,t,tk){ const k = (Math.sin(t*1.2) + 1) / 2; boca(c,{x:46, y:17, w:16, lt:1.5 + k, rt:-1 - k, top:-8, bot:5 + tk*3, tongue:0.5}); }},
- asustado:   { ref:37, txt:'Mueca con dientes apretados', anim:'Los dientes castañetean.',
+ asustado:   { txt:'Mueca con dientes apretados', anim:'Los dientes castañetean.',
    m(c,t,tk){ const ch = Math.abs(Math.sin(t*30)) * 1.5; boca(c,{w:44, y:16, lt:3, rt:3, top:-9, bot:9 + ch + tk*3, teethT:3.5, teethB:3.5, gaps:[-0.6,-0.3,0,0.3,0.6]}); }},
- llorando:   { ref:0, txt:'Sin imagen: abierta hacia abajo, temblorosa', anim:'Se abre y se cierra: «buaaa».',
+ llorando:   { txt:'abierta hacia abajo, temblorosa', anim:'Se abre y se cierra: «buaaa».',
    m(c,t,tk){ const b = (Math.sin(t*2) + 1) / 2; boca(c,{w:28 + b*4, y:21 + Math.sin(t*9)*0.6, lt:2, rt:2, top:-14 - b*4, bot:-1 + b*2, tongue:0.6}); }},
- preocupado: { ref:34, txt:'Línea ondulada (alternativa: la «o» chiquita de #39)', anim:'La onda se mueve nerviosa.',
+ preocupado: { txt:'Línea ondulada (alternativa: una «o» chiquita)', anim:'La onda se mueve nerviosa.',
    m(c,t,tk){ onda(c, 40 + Math.sin(t*0.9)*2, 18, 40, 2, 2 + tk*2, t*2.5, false); }},
- furioso:    { ref:38, txt:'Gritando, dientes arriba y abajo', anim:'Grita y tiembla.',
+ furioso:    { txt:'Gritando, dientes arriba y abajo', anim:'Grita y tiembla.',
    m(c,t,tk){ boca(c,{x:40 + Math.sin(t*45)*1, w:34, y:10, top:-5, bot:20 + Math.abs(Math.sin(t*6))*2 + tk*3, teethT:4, teethB:4, gaps:[-0.4,0,0.4], tongue:0.5}); }},
 };
 const mo = document.createElement('canvas'); mo.width = MW; mo.height = MH;
@@ -467,20 +465,20 @@ let sel = 0, follow = true, pointer = null;
 const tiles = [];
 function makeTiles() {
   for (const [gid, filt] of [['gHoy', e => e.k !== 'nueva'], ['gNew', e => e.k === 'nueva']]) {
-    $(gid).innerHTML = E.map((e, idx) => filt(e) ? `<button class="tile" data-i="${idx}" aria-label="Ver ${esc(e.id)}"><canvas width="264" height="64"></canvas><canvas class="mo" width="80" height="32"></canvas><span class="t"><span class="n">${esc(e.id)}</span><span class="r">${e.ref ? '#' + e.ref : 'sin imagen'}${M[e.id].ref ? ' · boca #' + M[e.id].ref : ''}</span></span></button>` : '').join('');
+    $(gid).innerHTML = E.map((e, idx) => filt(e) ? `<button class="tile" data-i="${idx}" aria-label="Ver ${esc(e.id)}"><canvas width="264" height="64"></canvas><canvas class="mo" width="80" height="32"></canvas><span class="t"><span class="n">${esc(e.id)}</span></span></button>` : '').join('');
   }
   document.querySelectorAll('.tile').forEach(b => { tiles.push({ el: b, i: +b.dataset.i, cv: b.querySelector('canvas'), mv: b.querySelector('canvas.mo') }); b.addEventListener('click', () => select(+b.dataset.i, true)); });
 }
 function select(i, scroll) {
   sel = (i + E.length) % E.length; const e = E[sel];
   $('nm').textContent = e.id;
-  $('bdg').innerHTML = `<span class="badge b-${e.k}">${label[e.k]}</span><span class="badge">${e.ref ? 'Basada en #' + e.ref : 'Sin imagen'}</span>`;
+  $('bdg').innerHTML = `<span class="badge b-${e.k}">${label[e.k]}</span>`;
   $('when').textContent = 'Cuándo aparece: ' + e.when;
   $('anim').textContent = 'Ojos: ' + e.anim;
   const m = M[e.id]; $('manim').textContent = 'Boca: ' + m.anim;
-  $('mref').innerHTML = (m.ref ? `<img src="ref/${m.ref}.png" alt="Cara completa de referencia ${m.ref}" width="120" height="60">` : `<div class="none">sin imagen<br>(boca derivada)</div>`) + `<p><b>Boca${m.ref ? ' · #' + m.ref : ''}</b><br>${esc(m.txt)}</p>`;
+  $('mref').innerHTML = `<p><b>Boca</b><br>${esc(m.txt)}</p>`;
   talkUntil = performance.now() / 1000 + 1.2;
-  $('ref').innerHTML = (e.ref ? `<img src="ref/${e.ref}.png" alt="Imagen de referencia ${e.ref}" width="120" height="60">` : `<div class="none">sin imagen<br>de referencia</div>`) + `<p><b>Ojos</b><br>${esc(e.refTxt)}</p>`;
+  $('ref').innerHTML = `<p><b>Ojos</b><br>${esc(e.refTxt)}</p>`;
   tiles.forEach(t => t.el.setAttribute('aria-current', t.i === sel ? 'true' : 'false'));
   if (scroll) $('stageScr').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
   if (reduce) frame(performance.now());
