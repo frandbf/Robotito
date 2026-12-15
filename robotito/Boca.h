@@ -724,7 +724,6 @@ private:
       }
     }
   }
-  static float rebote(float t, float f, float a) { return -fabsf(sinf(t * f)) * a; }
 
   void dibujarBocaDib(uint32_t now) {
     memset(_dNuevo, 0, sizeof(_dNuevo));
