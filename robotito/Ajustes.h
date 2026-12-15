@@ -124,6 +124,11 @@ private:
 };
 using EscritorNina = EscritorNinaB<127>;
 
+// ¿Un archivo de ajustes de enDisco bytes puede traer largo bytes de datos tras su cabecera de 12?
+// Se resta de enDisco (>= 16) en vez de sumar a largo: 12 + largo daba la vuelta con un archivo
+// corrupto y el CRC leía fuera del búfer (#7).
+inline bool largoCabe(uint32_t largo, uint32_t enDisco) { return largo >= 4 && largo <= enDisco - 12; }
+
 // Los ajustes se guardan en /fs/ajuste.
 // Para no quedar sin ajustes si se corta la luz justo al guardar: se escribe a un archivo
 // temporal, se comprueba, y recién ahí reemplaza al anterior.
@@ -193,7 +198,7 @@ private:
     memcpy(&magia, buf, 4);
     memcpy(&largo, buf + 4, 4);
     memcpy(&crc, buf + 8, 4);
-    bool bien = magia == MAGIA && largo >= 4 && 12 + largo <= enDisco && crc32(buf + 12, largo) == crc &&
+    bool bien = magia == MAGIA && largoCabe(largo, enDisco) && crc32(buf + 12, largo) == crc &&
                 ((Ajustes *)(buf + 12))->version == 1;
     if (bien) {
       Ajustes nuevo;  // valores de fábrica para lo que el archivo no traiga
