@@ -62,7 +62,7 @@ bool leerPeticion(WiFiClient &c, Peticion &p) {
   memset(&p, 0, sizeof(p));
   char linea[300];
   size_t n = 0;
-  bool primera = true;
+  bool primera = true, recortada = false;
   Plazo limite;  // un cliente lento no congela los ojos más que esto
   limite.empezar(millis(), 700);
   while (c.connected() && limite.corre(millis())) {
@@ -71,23 +71,27 @@ bool leerPeticion(WiFiClient &c, Peticion &p) {
     if (ch == '\r') continue;
     if (ch != '\n') {
       if (n < sizeof(linea) - 1) linea[n++] = ch;
+      else recortada = true;
       continue;
     }
     linea[n] = '\0';
     if (primera) {
-      // "GET /ruta?query HTTP/1.1"
+      // "GET /ruta?query HTTP/1.1". Si no cupo, falta el final: se responde 414 sin atenderla
       char *s1 = strchr(linea, ' ');
       char *s2 = s1 ? strchr(s1 + 1, ' ') : nullptr;
-      if (!s1 || !s2) return false;
+      if (!s1 || (!s2 && !recortada)) return false;
       *s1 = '\0';
-      *s2 = '\0';
+      if (s2) *s2 = '\0';
       strncpy(p.metodo, linea, sizeof(p.metodo) - 1);
       char *q = strchr(s1 + 1, '?');
       if (q) {
         *q = '\0';
         strncpy(p.query, q + 1, sizeof(p.query) - 1);
+        if (strlen(q + 1) >= sizeof(p.query)) recortada = true;
       }
       strncpy(p.ruta, s1 + 1, sizeof(p.ruta) - 1);
+      if (strlen(s1 + 1) >= sizeof(p.ruta)) recortada = true;
+      p.larga = recortada;
       primera = false;
     } else if (n == 0) {
       return true;  // línea vacía: terminaron las cabeceras
@@ -137,6 +141,7 @@ void cabeceras(WiFiClient &c, int codigo, const char *tipo) {
     case 409: txt = "Conflict"; break;
     case 411: txt = "Length Required"; break;
     case 413: txt = "Payload Too Large"; break;
+    case 414: txt = "URI Too Long"; break;
     case 429: txt = "Too Many Requests"; break;
   }
   c.print(F("HTTP/1.1 "));
@@ -1111,7 +1116,8 @@ void atenderCliente() {
   Identidad::revolver(micros());
   diagRuta(p.ruta);
   diagPaso(P_CLIENTE_RESPONDER);
-  if (modoRed == RED_CONFIG) atenderConfig(c, p);
+  if (p.larga) error(c, 414, "La direccion es muy larga: hasta 219 letras despues del ? (las tildes cuentan 6)");
+  else if (modoRed == RED_CONFIG) atenderConfig(c, p);
   else atenderNormal(c, p);
   delay(1);
   c.stop();

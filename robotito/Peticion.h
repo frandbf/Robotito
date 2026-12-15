@@ -8,4 +8,5 @@ struct Peticion {
   char query[220];
   char token[40];
   long largo;
+  bool larga;  // la línea de la petición, la ruta o la query no cupieron: se responde 414 (#7)
 };
