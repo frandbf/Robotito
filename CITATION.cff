@@ -5,7 +5,9 @@ type: software
 authors:
   - family-names: "de Brito"
     given-names: "Francisco"
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 repository-code: "https://github.com/frandbf/Robotito"
 url: "https://github.com/frandbf/Robotito"
 date-released: 2026-12-14
