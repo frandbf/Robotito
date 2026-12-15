@@ -153,9 +153,9 @@ uint32_t horaEpoch = 0, horaMillis = 0, ultimaHora = 0;
 CodigoEnPantalla codigoPar;         // código de emparejamiento en pantalla
 Plazo otroPin;                      // un código nuevo como máximo cada minuto
 // Contra quien prueba códigos: los fallos se cuentan aunque pida códigos nuevos. A los 10,
-// emparejar queda bloqueado 15 min; cada bloqueo siguiente dura el doble (hasta 4 h).
+// emparejar queda bloqueado 15 min (fijo: que nadie en la red te deje horas sin poder emparejar).
 uint8_t fallosEmparejar = 0;
-uint32_t minutosBloqueo = 15;
+const uint32_t MINUTOS_BLOQUEO = 15;
 Plazo emparejarBloqueo;
 Plazo reinicio;                    // reinicio programado (tras guardar el WiFi o actualizar)
 MotivoReinicio motivoReinicio = M_PEDIDO;  // por qué (queda en el historial)

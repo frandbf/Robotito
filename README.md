@@ -223,8 +223,8 @@ Contra quien intente adivinar el código: Robotito da un código nuevo como máx
 (si se pide antes, sigue el mismo o responde 429 con los segundos que faltan), cada uno admite
 5 intentos, y tras 10 fallos en total
 (aunque se pidan códigos nuevos) emparejar queda bloqueado 15 minutos, con la cara furiosa y un
-aviso en la boca. Cada bloqueo siguiente dura el doble, hasta 4 horas; un emparejamiento correcto
-vuelve a la normalidad.
+aviso en la boca. Después del bloqueo bastan 5 fallos más para otro bloqueo de 15 minutos; un
+emparejamiento correcto vuelve a la normalidad.
 
 Pestaña **Control**, tarjeta **Probar mensajes**: manda una alerta (como Make o MQTT: estado,
 origen, título, subtítulo y duración), un aviso (como el Mac: ícono, app y texto), un chiste o una

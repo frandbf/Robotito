@@ -433,9 +433,8 @@ void verificarPin(WiFiClient &c, const char *q) {
     if (codigoPar.fallos() == 3) ojos.expresionTemporal(ENOJADO, 2500);  // ¿quién está probando códigos?
     if (++fallosEmparejar >= 10) {
       quitarPin();
-      emparejarBloqueo.empezar(millis(), minutosBloqueo * 60000UL);
+      emparejarBloqueo.empezar(millis(), MINUTOS_BLOQUEO * 60000UL);
       fallosEmparejar = 5;                              // tras el bloqueo, 5 fallos más bastan
-      minutosBloqueo = min(minutosBloqueo * 2, 240UL);  // el próximo dura el doble
       ojos.expresionTemporal(FURIOSO, 4000);
       boca.mensaje("Alguien prueba codigos: emparejar bloqueado", BOCA_ALERTA, 15000);
       emparejarBloqueado(c);  // responde 429 con los minutos que faltan
@@ -445,7 +444,6 @@ void verificarPin(WiFiClient &c, const char *q) {
     return;
   }
   fallosEmparejar = 0;
-  minutosBloqueo = 15;
   borrarPinDeLaBoca();
   boca.mensaje("\xAD" "Emparejado!", rgb565(90, 255, 160), 4000);
   ojos.expresionTemporal(FELIZ, 2000);
