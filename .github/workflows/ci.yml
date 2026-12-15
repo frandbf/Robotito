@@ -166,6 +166,7 @@ jobs:
           git diff --exit-code || { echo "::error::Cambiaste robotito/web/*.html sin correr python3 robotito/web/generar.py"; exit 1; }
       - name: Carcasa (generar.py → stl/ y visor/)
         run: |
-          pip install -r carcasa/requirements.txt
+          pip install -r carcasa/requirements.txt -r mac/tests/requirements.txt
+          python3 -m pytest -q -p no:cacheprovider carcasa/tests
           python3 carcasa/generar.py
           git diff --exit-code --stat || { echo "::error::carcasa/stl o carcasa/visor no coinciden con generar.py"; exit 1; }
