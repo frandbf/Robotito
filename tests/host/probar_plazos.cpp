@@ -332,10 +332,11 @@ PRUEBA(ojos_un_aviso_fuera_de_la_tabla_no_hace_nada) {
 
 // Cuántos de N cuadros seguidos (cada 20 ms) dibujan algo distinto del anterior, con la mirada
 // fija (sin microsaltos): lo que cambia es la animación, que depende de t = segundos encendido.
-static int cuadrosDistintos(uint32_t desde, Expresion e, int n) {
+static int cuadrosDistintos(uint32_t desde, Expresion e, int n, uint8_t estilo = ESTILO_DIBUJO) {
   falso::ms = desde;
   randomSeed(7);
   Ojos o(ojoIzq, ojoDer);
+  o.setEstilo(estilo);
   o.setExpresion(e);
   o.mirar(0.0f, 0.0f, 600000);
   correr(o, 3000);  // que termine la transición
@@ -378,6 +379,17 @@ static int cuadrosDistintosBoca(uint32_t desde, Expresion e, int n) {
     antes = falso::huella;
   }
   return distintos;
+}
+
+// Ojos clásicos: el corazón late (enamorado) y la espiral gira (mareado).
+PRUEBA(ojos_clasicos_animan_igual_de_suave_el_dia_20) {
+  static const uint32_t DIA_20 = 20UL * 86400000UL;
+  for (Expresion e : {ENAMORADO, MAREADO}) {
+    int dia1 = cuadrosDistintos(DIA_1, e, 50, ESTILO_CLASICO);
+    int dia20 = cuadrosDistintos(DIA_20, e, 50, ESTILO_CLASICO);
+    VERDAD(dia1 >= 25);  // el latido tiene pausas: cambian ~28 de 50
+    VERDAD(dia20 * 4 >= dia1 * 3);
+  }
 }
 
 PRUEBA(boca_anima_igual_de_suave_el_dia_20) {
