@@ -292,7 +292,7 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /auto?on=1` | Cambia de expresión sola cada 6–12 s (`on=0` para apagar) |
 | `GET /m?t=Hola&ms=10000` | Mensaje en la pantalla de la boca (`ms=0`: fijo; sin `t`: lo borra) |
 | `GET /decir?t=Hola` | Muestra el texto y la boca lo "dice" con el zumbador |
-| `GET /dato?k=1&n=CPU&v=37%25` | Métrica propia en la casilla 1–4 (sin `n` ni `v`: vuelve la normal) |
+| `GET /dato?c=1&n=CPU&v=37%25` | Métrica propia en la casilla `c` 1–4 (sin `n` ni `v`: vuelve la normal). Antes la casilla iba en `k`, que choca con la llave en la URL: `k` sigue sirviendo si no viene `c` |
 | `GET /brillo?v=60` · `GET /sonido?on=1&vol=30` | Brillo (0–100) y sonido; quedan guardados |
 | `GET /ajustes` | Lee los ajustes. Para cambiarlos: `?nombre=..&noche=1&desde=22&hasta=8&alt=100&estilo=1` (`estilo`: 0 dibujo, 1 clásico) |
 | `GET /ajustes` (reacciones) | `?rc=1&rw=1&rs=1` (al clima, al WiFi, con sonido) · `tf=19&ti1=21&ti2=23&tc=25.5` (°C) · `hs=40&hh=60` (%) · `ta=-1.5` (corrige el sensor) |

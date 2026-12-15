@@ -920,13 +920,15 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     decir(texto);
     enviarEstado(c);
   } else if (strcmp(ruta, "/dato") == 0) {
-    int k = paramNum(q, "k", 0) - 1;  // en la URL van de 1 a 4
+    // La casilla va en c (de 1 a 4). Antes iba en k, que también es la llave en la URL: k
+    // sigue sirviendo solo si no viene c (#11)
+    int k = paramNum(q, "c", paramNum(q, "k", 0)) - 1;
     char raw[60], nombre[14], valor[7];
     param(q, "n", raw, sizeof(raw));
     textoLegible(raw, nombre, sizeof(nombre));
     param(q, "v", raw, sizeof(raw));
     textoLegible(raw, valor, sizeof(valor));
-    if (k < 0 || k >= Boca::NUM_DATOS) { error(c, 404, "k debe ser 1, 2, 3 o 4"); return; }
+    if (k < 0 || k >= Boca::NUM_DATOS) { error(c, 404, "c debe ser 1, 2, 3 o 4"); return; }
     if (nombre[0] || valor[0]) boca.setDato(k, nombre, valor);
     else boca.borrarDato(k);
     ultimosDatos = 0;  // repone ya la métrica normal si se borró
