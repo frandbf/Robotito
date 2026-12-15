@@ -262,14 +262,20 @@ def base_cuello():
 
 
 if __name__ == "__main__":
+    # Primero se calculan todas; recién después se escribe. Si una pieza falla, stl/ y visor/
+    # quedan como estaban, no mezclados con piezas nuevas (#10).
+    piezas = [
+        ("01_cuerpo", cuerpo()),
+        ("02_tapa_trasera", tapa_trasera()),
+        ("03_visor_marco", visor_marco()),
+        ("04_visor_panel", visor_panel()),
+        ("05_ceja_x2", ceja()),
+        ("06_boca_marco", boca_marco()),
+        ("07_oreja_x2", oreja()),
+        ("08_antena_base", antena_base()),
+        ("09_antena_bola", antena_bola()),
+        ("10_base_cuello", base_cuello()),
+    ]
     print("pieza               medidas (x · y · z)        volumen")
-    guardar("01_cuerpo", cuerpo())
-    guardar("02_tapa_trasera", tapa_trasera())
-    guardar("03_visor_marco", visor_marco())
-    guardar("04_visor_panel", visor_panel())
-    guardar("05_ceja_x2", ceja())
-    guardar("06_boca_marco", boca_marco())
-    guardar("07_oreja_x2", oreja())
-    guardar("08_antena_base", antena_base())
-    guardar("09_antena_bola", antena_bola())
-    guardar("10_base_cuello", base_cuello())
+    for nombre, m in piezas:
+        guardar(nombre, m)
