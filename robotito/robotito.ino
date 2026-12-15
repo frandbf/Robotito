@@ -591,6 +591,7 @@ void setup() {
   }
   cargarAjustes();
   if (almacen.ok()) historial.registrar(diag.previa());  // cómo terminó la vez anterior
+  if (almacen.ok()) borrarOTAInconclusa();
   ojos.setEstilo(aj.estiloOjos);
   boca.setEstilo(aj.estiloOjos);
   randomSeed(Identidad::azar());
