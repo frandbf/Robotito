@@ -943,7 +943,9 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     enviarEstado(c);
   } else if (strncmp(ruta, "/n/", 3) == 0) {
     Aviso a = Ojos::buscarAviso(String(ruta + 3));
-    if (a == AVISO_NINGUNO) { noEntiendo(); error(c, 404, "aviso desconocido (email, slack, mensaje, campana, claude, info, success, warning, error)"); return; }
+    if (a == AVISO_NINGUNO || esAlerta(a) || a == AVISO_CHISTE) {   // las alertas van por POST /alerta
+      noEntiendo(); error(c, 404, "aviso desconocido (email, slack, mensaje, campana, claude)"); return;
+    }
     char raw[200], texto[53], app[16];
     param(q, "t", raw, sizeof(raw));
     textoLegible(raw, texto, sizeof(texto));
