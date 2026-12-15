@@ -6,6 +6,8 @@
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wvla-cxx-extension"
+#else
+#pragma GCC diagnostic ignored "-Wextra"  // g++: "enumerated and non-enumerated type" en Ojos.h
 #endif
 #define private public
 #include "../../robotito/Boca.h"
