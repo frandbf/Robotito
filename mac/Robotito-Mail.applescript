@@ -1,6 +1,6 @@
 -- Robotito-Mail.applescript — Regla de Mail: avisa a Robotito con el nombre de quien escribe.
 --
--- Instalación:
+-- Instalación (después de mac/instalar-inicio.sh, que deja el cliente en Application Support):
 --   1. Copia este archivo a  ~/Library/Application Scripts/com.apple.mail/
 --   2. Mail → Ajustes → Reglas → Añadir regla
 --        Si [cualquiera] de las condiciones: "Todos los mensajes"
@@ -12,11 +12,10 @@ using terms from application "Mail"
 	on perform mail action with messages losMensajes for rule laRegla
 		repeat with m in losMensajes
 			set quien to extract name from sender of m
-			-- Usa el Robotito y la llave guardados al emparejar (robotito-notificaciones.py emparejar)
-			set leer to "/usr/bin/python3 -c 'import json,os,sys;c=json.load(open(os.path.expanduser(\"~/Library/Application Support/Robotito/config.json\")));print(c.get(sys.argv[1],\"\"))' "
-			set llave to do shell script leer & "token"
-			set robot to do shell script leer & "host"
-			do shell script "curl -s -m 4 -H " & quoted form of ("X-Robotito-Token: " & llave) & " -G --data-urlencode " & quoted form of ("t=" & quien) & " " & quoted form of ("http://" & robot & "/n/email") & " > /dev/null 2>&1 &"
+			-- Con el cliente de robotito-notificaciones.py (instalado por instalar-inicio.sh): usa el
+			-- Robotito y la llave guardados al emparejar, confirma que la IP es Robotito antes de
+			-- mandarle la llave (#2) y la llave no queda en los argumentos, visibles con ps (#4).
+			do shell script "/usr/bin/python3 -c 'import os,runpy,sys,urllib.parse as u;m=runpy.run_path(os.path.expanduser(\"~/Library/Application Support/Robotito/robotito-notificaciones.py\"));m[\"pedir\"](\"/n/email?t=\"+u.quote(sys.argv[1]),timeout=4)' " & quoted form of quien & " > /dev/null 2>&1 &"
 			exit repeat -- un aviso basta, aunque lleguen varios juntos
 		end repeat
 	end perform mail action with messages
