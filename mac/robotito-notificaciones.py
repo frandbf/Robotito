@@ -307,6 +307,12 @@ def icono_app(bundle):
 # ---- Hablar con Robotito -----------------------------------------------------------
 
 _ip_conocida = None
+# IP → cuándo respondió Robotito ahí por última vez. Dentro de CONFIRMADA_POR s no se vuelve a
+# preguntar /hola (una racha de avisos hace uno solo); después sí, por si el router se la dio a
+# otro aparato mientras tanto. #33
+_confirmadas = {}
+CONFIRMADA_POR = 60
+reloj = time.monotonic
 
 
 class SinLlave(Exception):
@@ -325,13 +331,15 @@ def pedir(ruta, datos=None, llave=True, timeout=8):
     """Manda una orden a Robotito y devuelve la respuesta (JSON ya leído).
     Prueba primero la última IP que funcionó (no depende del mDNS), luego el nombre."""
     global _ip_conocida
-    destinos = [_ip_conocida, ROBOTITO, ROBOTITO_IP]
-    error = None
+    # La IP guardada va antes que el nombre: resolver robotito-….local puede tardar 5 s. #33
+    destinos = [_ip_conocida, ROBOTITO_IP, ROBOTITO]
+    errores = []
     for host in dict.fromkeys(d for d in destinos if d):
         # Una IP guardada puede tenerla ahora otro aparato (el router la reasignó): antes de
         # mandarle la llave, confirma que es Robotito. Por nombre, el mDNS ya dice quién es. #2
-        if llave and LLAVE and re.match(r"^\d+\.\d+\.\d+\.\d+(:\d+)?$", host) and not es_robotito(host, timeout):
-            error = f"{host} no es Robotito"
+        if (llave and LLAVE and reloj() - _confirmadas.get(host, float("-inf")) >= CONFIRMADA_POR
+                and re.match(r"^\d+\.\d+\.\d+\.\d+(:\d+)?$", host) and not es_robotito(host, timeout)):
+            errores.append(f"{host} no es Robotito")
             continue
         req = urllib.request.Request(f"http://{host}{ruta}", data=datos, method="POST" if datos else "GET")
         if llave and LLAVE:
@@ -343,8 +351,10 @@ def pedir(ruta, datos=None, llave=True, timeout=8):
                 raise SinLlave() from None
             raise
         except Exception as e:
-            error = e
+            errores.append(f"{host}: {e}")
+            _confirmadas.pop(host, None)  # dejó de responder: la próxima vez se vuelve a confirmar
             continue
+        _confirmadas[host] = reloj()
         if host == ROBOTITO:
             try:
                 _ip_conocida = socket.gethostbyname(ROBOTITO)
@@ -359,7 +369,7 @@ def pedir(ruta, datos=None, llave=True, timeout=8):
             return json.loads(cuerpo or b"{}")
         except ValueError:
             return {}
-    raise OSError(f"no responde en {' ni '.join(d for d in destinos if d)} ({error})")
+    raise OSError(f"no responde en {' ni '.join(d for d in destinos if d)} ({'; '.join(errores)})")
 
 
 def avisar(tipo, texto, app="", icono=None):
