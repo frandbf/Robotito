@@ -313,7 +313,7 @@ python3 mac/robotito-notificaciones.py prueba         # aviso de prueba con el Ã
 
 Para que arranque solo al iniciar el Mac: `bash mac/instalar-inicio.sh` (y dale *Acceso total
 al disco* a la mini app "Robotito Avisos" que crea). `bash mac/instalar-inicio.sh quitar` lo
-desinstala. Registro en `~/Library/Logs/robotito-notificaciones.log`.
+desinstala (el emparejamiento queda en `config.json`). Registro en `~/Library/Logs/robotito-notificaciones.log`.
 
 Alternativa (solo cuenta los numeritos del Dock): `mac/robotito-vigia.sh` revisa cada 4 s los
 numeritos rojos de las apps del Dock (Mail, Outlook, Slack, WhatsApp, Mensajes, Telegram) y avisa
