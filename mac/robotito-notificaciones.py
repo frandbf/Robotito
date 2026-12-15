@@ -22,7 +22,7 @@ que Robotito muestra en su pantalla y guarda la llave en
 ~/Library/Application Support/Robotito/config.json. Sin llave, Robotito no acepta avisos.
 """
 import os, re, sys, json, time, random, socket, sqlite3, plistlib, struct, subprocess, tempfile, threading, unicodedata
-import collections, datetime, urllib.error, urllib.parse, urllib.request
+import collections, datetime, math, urllib.error, urllib.parse, urllib.request
 
 CONFIG = os.path.expanduser("~/Library/Application Support/Robotito/config.json")
 
@@ -761,13 +761,16 @@ def podar_salud(ahora):
     limite = ahora - SALUD_DIAS * 86400
     with open(SALUD_CSV) as f:
         lineas = f.readlines()
+    encabezado = ",".join(COLUMNAS) + "\n"
+    if lineas and encabezado.startswith(lineas[0].strip() + ","):   # un CSV de antes: le faltan columnas al final
+        lineas[0] = encabezado
     with open(SALUD_CSV + ".tmp", "w") as f:
         f.writelines(lineas[:1] + [l for l in lineas[1:] if segundos_de_fila(l) >= limite])
     os.replace(SALUD_CSV + ".tmp", SALUD_CSV)
 EVENTOS_LOG = os.path.expanduser("~/Library/Logs/robotito-eventos.log")
 COLUMNAS = ["fecha", "responde", "ms", "mac_con_red", "version", "encendido_s", "memoria_libre",
             "memoria_min", "rssi", "lento_minuto_ms", "lento_minuto_paso", "reinicios_cuelgue",
-            "ultimo_reinicio", "expresion", "rescates_i2c"]
+            "ultimo_reinicio", "expresion", "rescates_i2c", "fps"]
 
 
 def mac_con_red():
@@ -924,9 +927,13 @@ def comando_salud(horas):
         if resc:
             subidas = sum(max(0, b[1] - a[1]) for a, b in zip(resc, resc[1:]))
             print(f"Rescates del bus I2C (trabas salvadas sin reiniciar): {subidas} en el período · {resc[-1][1]} desde que encendió")
-        ms = [int(x["ms"]) for x in ok if x["ms"].isdigit()]
+        ms = sorted(int(x["ms"]) for x in ok if x["ms"].isdigit())
         if ms:
-            print(f"Tiempo de respuesta web: mediana {sorted(ms)[len(ms) // 2]} ms · máximo {max(ms)} ms")
+            p90 = ms[math.ceil(len(ms) * 0.9) - 1]   # el 90 % de las respuestas tardó esto o menos
+            print(f"Tiempo de respuesta web: mediana {ms[len(ms) // 2]} ms · p90 {p90} ms · máximo {ms[-1]} ms")
+        fps = sorted(float(x["fps"]) for x in ok if x.get("fps"))
+        if fps:
+            print(f"Cuadros por segundo de los ojos: mediana {fps[len(fps) // 2]:.1f} fps · mínimo {fps[0]:.1f} fps")
     else:
         print("(aún no hay datos del vigía)")
     print()

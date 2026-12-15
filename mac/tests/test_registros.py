@@ -79,3 +79,70 @@ def test_el_vigia_poda_al_arrancar_y_despues_una_vez_al_dia(notif, monkeypatch, 
         reloj[0] = T + s
         v.revisar()
     assert podas == [T, T + 86400]
+
+
+# ---- A7: los fps en el CSV del vigía y el p90 en `salud` ------------------------------------
+
+COLUMNAS_2_10 = ["fecha", "responde", "ms", "mac_con_red", "version", "encendido_s", "memoria_libre",
+                 "memoria_min", "rssi", "lento_minuto_ms", "lento_minuto_paso", "reinicios_cuelgue",
+                 "ultimo_reinicio", "expresion", "rescates_i2c"]
+
+
+def vigia_con(notif, monkeypatch, tmp_path, estado):
+    (tmp_path / "Library" / "Logs").mkdir(parents=True, exist_ok=True)
+    csv = tmp_path / "salud.csv"
+    monkeypatch.setattr(notif, "SALUD_CSV", str(csv))
+    monkeypatch.setattr(notif, "mac_con_red", lambda: True)
+    monkeypatch.setattr(notif, "pedir", lambda ruta, **k: estado)
+    return csv
+
+
+def leer_csv(csv):
+    import csv as modulo
+    with open(csv) as f:
+        return list(modulo.DictReader(f))
+
+
+def test_el_vigia_anota_los_fps_de_los_ojos(notif, monkeypatch, tmp_path):
+    csv = vigia_con(notif, monkeypatch, tmp_path, {"version": "2.10.0", "encendido_s": 100, "fps": 11.3})
+    notif.Vigia().revisar()
+    assert leer_csv(csv)[-1].get("fps") == "11.3"
+
+
+def test_un_csv_de_antes_sigue_y_gana_la_columna_de_fps(notif, monkeypatch, tmp_path):
+    csv = vigia_con(notif, monkeypatch, tmp_path, {"version": "2.10.0", "encendido_s": 100, "fps": 9.5})
+    reciente = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 3600))
+    csv.write_text(",".join(COLUMNAS_2_10) + "\n" + reciente + ",1,150" + "," * (len(COLUMNAS_2_10) - 3) + "\n")
+    notif.Vigia().revisar()
+    filas = leer_csv(csv)
+    assert [f["fecha"] for f in filas][0] == reciente and filas[0]["ms"] == "150"
+    assert filas[-1].get("fps") == "9.5"
+
+
+def test_salud_muestra_el_p90_del_tiempo_de_respuesta_y_los_fps(notif, monkeypatch, tmp_path, capsys):
+    """20 respuestas: el p90 es la 18.ª (190 ms), no la 17.ª ni la 19.ª. Una fila sin fps (de un
+    CSV de antes) no cuenta para los fps."""
+    csv = vigia_con(notif, monkeypatch, tmp_path, [])
+    monkeypatch.setattr(notif, "EVENTOS_LOG", str(tmp_path / "eventos.log"))
+    ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+    cols = notif.COLUMNAS
+    filas = []
+    for i, ms in enumerate([100, 105, 110, 115, 120, 125, 130, 135, 140, 145,
+                            150, 155, 160, 170, 175, 180, 185, 190, 300, 900]):
+        f = dict.fromkeys(cols, "")
+        f.update(fecha=ahora, responde="1", ms=str(ms), mac_con_red="1", fps=("" if i == 0 else f"{8 + i * 0.5:.1f}"))
+        filas.append(",".join(f[c] for c in cols))
+    csv.write_text(",".join(cols) + "\n" + "\n".join(filas) + "\n")
+    notif.comando_salud(24)
+    salida = capsys.readouterr().out
+    assert "Tiempo de respuesta web: mediana 150 ms · p90 190 ms · máximo 900 ms\n" in salida
+    assert "Cuadros por segundo de los ojos: mediana 13.0 fps · mínimo 8.5 fps\n" in salida
+
+
+def test_un_csv_con_otro_encabezado_no_se_toca(notif, monkeypatch, tmp_path):
+    csv = tmp_path / "salud.csv"
+    monkeypatch.setattr(notif, "SALUD_CSV", str(csv))
+    reciente = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 3600))
+    csv.write_text("fecha,otra,cosa\n" + reciente + ",1,2\n")
+    notif.podar_salud(time.time())
+    assert csv.read_text().splitlines()[0] == "fecha,otra,cosa"
