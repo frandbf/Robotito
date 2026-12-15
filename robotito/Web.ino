@@ -1047,7 +1047,12 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     imprimirClimaJSON(c);
   } else if (strcmp(ruta, "/i2c") == 0) {
     cabeceras(c, 200, "application/json");
-    c.print(F("{\"izquierdo\":"));
+    // El límite de 25 ms con SCL en bajo (LOWTOUTEN) de cada bus, tal como quedó tras los cuadros
+    c.print(F("{\"limite\":["));
+    c.print(SERCOM0->I2CM.CTRLA.bit.LOWTOUTEN);
+    c.print(',');
+    c.print(SERCOM4->I2CM.CTRLA.bit.LOWTOUTEN);
+    c.print(F("],\"izquierdo\":"));
     if (busIzq.iniciado) listarBusJSON(c, WireIzq); else c.print(F("\"bloqueado\""));
     c.print(F(",\"derecho\":"));
     if (busDer.iniciado) listarBusJSON(c, WireDer); else c.print(F("\"bloqueado\""));

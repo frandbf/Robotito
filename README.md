@@ -300,7 +300,7 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /hora?tz=-180` | Zona horaria en minutos respecto de UTC (Chile: −180) |
 | `GET /clima` | Temperatura, humedad, presión, punto de rocío, sensación térmica (y presión a nivel del mar si se configuró la altitud) |
 | `GET /estado` | Expresión, versión, fps, hora, memoria libre, estado de cada ojo y del bus I2C, clima |
-| `GET /diag` · `GET /i2c` | Diagnóstico: último reinicio/cuelgue y pantallas detectadas en cada bus |
+| `GET /diag` · `GET /i2c` | Diagnóstico: último reinicio/cuelgue y pantallas detectadas en cada bus (`limite`: si cada bus tiene activo el corte a los 25 ms con SCL en bajo) |
 | `GET /historial[?borrar=1]` | Últimos 20 reinicios: causa, paso donde se trabó, hora, tiempo encendido, memoria mínima, WiFi |
 | `POST /ota` | Actualización: el `.bin` en el cuerpo |
 | `GET /imu` · `GET /imu/calibrar` | Sensor de movimiento: aceleración, giro, inclinación y ms quieto. `calibrar` toma como cero la posición actual (déjalo quieto) |
