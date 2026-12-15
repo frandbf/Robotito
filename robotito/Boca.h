@@ -276,15 +276,19 @@ public:
     _iconoPropio = true;
     const int x0 = ICONO_X - lado / 2, y0 = ICONO_Y - lado / 2;
     uint16_t fila[MAX_ICONO];
+    // Plazo total, no solo entre bytes: un cliente que manda gota a gota dejaría a Robotito
+    // congelado hasta que el watchdog lo reinicie (#6).
+    Plazo total;
+    total.empezar(millis(), 3000);
     for (int y = 0; y < lado; y++) {
       uint8_t *p = (uint8_t *)fila;
       int falta = lado * 2;
       uint32_t t0 = millis();
       while (falta > 0) {
         int n = c.available() ? c.read(p, falta) : 0;
-        if (n > 0) {
-          p += n; falta -= n; t0 = millis();
-        } else if (!c.connected() || millis() - t0 > 2000) {
+        if (n > 0) { p += n; falta -= n; t0 = millis(); }
+        bool callado = n <= 0 && (!c.connected() || millis() - t0 > 2000);
+        if (callado || total.vencio(millis())) {
           cambiarAviso(a, millis());  // no llegó completo: ícono normal
           return false;
         }

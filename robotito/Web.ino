@@ -738,10 +738,13 @@ bool leerJSON(WiFiClient &c, Peticion &p, char *cuerpo, Alerta &a) {
   if (p.largo > MAX_ALERTA) { error(c, 413, "El JSON pasa de 512 bytes"); return false; }
   long n = 0;
   uint32_t t0 = millis();
+  Plazo total;  // un cliente gota a gota no congela a Robotito (#6): 512 bytes llegan al tiro
+  total.empezar(millis(), 3000);
   while (n < p.largo) {
     int k = c.available() ? c.read((uint8_t *)cuerpo + n, p.largo - n) : 0;
     if (k > 0) { n += k; t0 = millis(); }
-    else if (!c.connected() || millis() - t0 > 2000) { error(c, 400, "No llego el JSON completo"); return false; }
+    bool callado = k <= 0 && (!c.connected() || millis() - t0 > 2000);
+    if (n < p.largo && (callado || total.vencio(millis()))) { error(c, 400, "No llego el JSON completo"); return false; }
   }
   cuerpo[n] = '\0';
   if (!leerAlertaJSON(cuerpo, a)) { noEntiendo(); error(c, 400, "JSON invalido"); return false; }

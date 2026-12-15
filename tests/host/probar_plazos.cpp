@@ -505,3 +505,69 @@ PRUEBA(ojos_y_boca_hacen_lo_mismo_que_antes) {
   comparar(huellaDelGuion(DIA_1, ESTILO_CLASICO), HUELLA_CLASICO, "día 1, ojos clásicos");
   comparar(huellaDelGuion(0x80000000UL - 150000, ESTILO_DIBUJO), HUELLA_2_31, "al pasar 2^31");
 }
+
+// ---- Clientes lentos (#6): leer de la red tiene un plazo total, no solo uno entre bytes ----
+
+// Tiene "datos" bytes listos, de a "trozo" por lectura y 10 ms cada una. Después se queda callado
+// (cada consulta avanza 100 ms) o se desconecta.
+struct ClienteDe : Client {
+  int datos, trozo; bool sigueConectado;
+  ClienteDe(int d, int t, bool s) : datos(d), trozo(t), sigueConectado(s) {}
+  int available() override { if (!datos) falso::ms += 100; return datos; }
+  int read(uint8_t *b, size_t n) override {
+    int k = min(min((int)n, trozo), datos);
+    memset(b, 0, k); datos -= k; falso::ms += 10;
+    return k;
+  }
+  uint8_t connected() override { return datos > 0 || sigueConectado; }
+};
+
+static const uint32_t ENCENDIDO = 100000;  // lejos del 0, para que el plazo tenga que medirse
+
+PRUEBA(icono_completo_se_dibuja) {
+  static Adafruit_ST7789 tft;
+  falso::ms = ENCENDIDO;
+  Boca b(tft, -1);
+  ClienteDe c(16 * 16 * 2, 100, false);
+  VERDAD(b.iconoPropio(AVISO_SLACK, c, 16));
+  IGUAL(c.datos, 0);
+}
+
+PRUEBA(icono_cortado_a_la_mitad_se_rinde_al_tiro) {
+  static Adafruit_ST7789 tft;
+  falso::ms = ENCENDIDO;
+  Boca b(tft, -1);
+  ClienteDe c(200, 100, false);
+  VERDAD(!b.iconoPropio(AVISO_SLACK, c, 16));
+  VERDAD(falso::ms - ENCENDIDO < 500);
+}
+
+PRUEBA(icono_que_se_calla_espera_2_s) {
+  static Adafruit_ST7789 tft;
+  falso::ms = ENCENDIDO;
+  Boca b(tft, -1);
+  ClienteDe c(200, 100, true);
+  VERDAD(!b.iconoPropio(AVISO_SLACK, c, 16));
+  // 7 lecturas de 10 ms (filas de 32 bytes) y luego consultas de 100 ms hasta pasar (no solo
+  // llegar a) los 2 s callado
+  IGUAL(falso::ms - ENCENDIDO, 70 + 2100);
+}
+
+// Manda un byte cada 1,9 s: nunca pasa 2 s callado, pero tampoco termina nunca de llegar.
+struct ClienteGotaAGota : Client {
+  int available() override { return 1; }
+  int read(uint8_t *b, size_t) override { falso::ms += 1900; b[0] = 0; return 1; }
+  uint8_t connected() override { return 1; }
+};
+
+// Un ícono de 16×16 son 512 bytes: gota a gota tardaría 16 minutos, y en la placa el watchdog
+// la reiniciaba a los 16 s. Tiene que rendirse en unos pocos segundos.
+PRUEBA(icono_gota_a_gota_se_corta_a_tiempo) {
+  static Adafruit_ST7789 tft;
+  falso::ms = ENCENDIDO;
+  Boca b(tft, -1);
+  ClienteGotaAGota c;
+  VERDAD(!b.iconoPropio(AVISO_SLACK, c, 16));
+  uint32_t espero = falso::ms - ENCENDIDO;
+  VERDAD(espero >= 3000 && espero < 3000 + 1900);
+}
