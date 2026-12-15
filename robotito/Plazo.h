@@ -34,3 +34,9 @@ class Plazo {
   uint32_t _desde = 0, _ms = 0;
   bool _activo = false;
 };
+
+// Segundos para las animaciones (sinf(t * k), respiración, lágrimas, Zzz...). En float,
+// millis() / 1000 pierde precisión con los días: al día 20 solo avanza cada 125 ms y todo se
+// mueve a saltos. Con millis() módulo 2^23 ms (2,3 h) la resolución es de 1 ms o mejor; al dar la
+// vuelta, cada 2,3 h, la animación salta una vez. #8
+inline float segundosAnimacion(uint32_t ahora) { return (ahora & 0x7FFFFFUL) / 1000.0f; }
