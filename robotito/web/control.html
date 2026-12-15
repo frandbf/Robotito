@@ -151,7 +151,7 @@ $('pc').onclick=()=>fetch('/emparejar/pedir').then(r=>r.json()).then(d=>{if(d.er
 $('pe').onclick=()=>fetch('/emparejar?pin='+encodeURIComponent($('pin').value)).then(r=>r.json()).then(d=>{
  if(d.token){K=d.token;localStorage.setItem('rk',K);$('par').style.display='none';iniciar()}else{$('pm').className='err';$('pm').textContent=d.error}});
 
-const E=[["esperando","👀"],["pensando","🤔"],["durmiendo","😴"],["feliz","😊"],["triste","😢"],["enojado","😠"],["sorprendido","😲"],["confundido","😕"],["cansado","🥱"],["guino","😉"],["enamorado","😍"],["mareado","😵‍💫"],["risa","😆"],["emocionado","🤩"],["ko","😵"],["aburrido","😑"],["concentrado","🧐"],["timido","😳"],["esceptico","🤨"],["asustado","😨"],["llorando","😭"],["preocupado","😟"],["furioso","🤬"]];
+const ICONO={esperando:"👀",pensando:"🤔",durmiendo:"😴",feliz:"😊",triste:"😢",enojado:"😠",sorprendido:"😲",confundido:"😕",cansado:"🥱",guino:"😉",enamorado:"😍",mareado:"😵‍💫",risa:"😆",emocionado:"🤩",ko:"😵",aburrido:"😑",concentrado:"🧐",timido:"😳",esceptico:"🤨",asustado:"😨",llorando:"😭",preocupado:"😟",furioso:"🤬"};const E=/*EXPRESIONES*/.map(n=>[n,ICONO[n]]);
 const S=[["idea","💡"],["despertar","⏰"],["alrededor","🔄"],["enamorarse","💘"]];
 function pintar(s){if(!s||s.error)return;estado=s;$('tit').textContent='Robotito · '+s.nombre;
  $('st').textContent=s.expresion+(s.secuencia?' · secuencia '+s.secuencia:'')+(s.auto?' (auto)':'')+(s.hora?' · '+s.hora:'')+(s.noche?' · modo noche':'');
