@@ -154,6 +154,17 @@ más clima y sistema. Librería: **Adafruit BMP280 Library** (el AHT20 se lee si
 | BL  | D4 (brillo por PWM; D3 no sirve porque comparte timer con el zumbador) |
 
 `SDA`/`SCL` de esta pantalla son de SPI, no de I2C: no van a A4/A5. Diagrama: `docs/cableado-boca.html`.
+
+### Zumbador (activo, 3 pines)
+
+| Zumbador | Nano 33 IoT |
+|----------|-------------|
+| S / I/O / SIG | D2 |
+| VCC / + | 3V3 |
+| GND / − | GND |
+
+Es activo en alto (suena con la señal en 1). Si el tuyo suena al revés, compila con
+`BUZZER_ACTIVO_EN_BAJO 1` (en `robotito/Sonido.h`). Diagrama: `docs/cableado-ojos.html`.
 La boca y su configuración (rotación, colores invertidos, velocidad SPI) están en `robotito/Boca.h`.
 
 ## 2. Software
@@ -163,8 +174,10 @@ La boca y su configuración (rotación, colores invertidos, velocidad SPI) está
    **ArduinoMDNS**, **Adafruit ST7735 and ST7789 Library**, **Adafruit BMP280 Library** y **QRCode** (de Richard Moore).
    Las versiones con que se probó están en `robotito/sketch.yaml`; con arduino-cli,
    `arduino-cli compile --profile nano_33_iot robotito` usa exactamente esas.
-3. El módulo WiFi del Nano debe tener firmware **1.5.0 o superior** (ahí se guardan los ajustes y las
-   actualizaciones). Para revisarlo/actualizarlo: Arduino IDE → *Herramientas → WiFi101 / WiFiNINA Firmware Updater*.
+3. Probado con el firmware **1.5.0** del módulo WiFi y **WiFiNINA 2.1.1** (ahí se guardan los ajustes
+   y las actualizaciones). `EscritorNina` depende de un comportamiento medido justo con esa
+   combinación (ver la nota técnica en [Cómo funciona](#4-cómo-funciona)); con otras versiones, revisa
+   que los ajustes sobrevivan a un reinicio. Para revisarlo/actualizarlo: Arduino IDE → *Herramientas → WiFi101 / WiFiNINA Firmware Updater*.
 4. Abre `robotito/robotito.ino`, elige la placa *Arduino Nano 33 IoT* y súbelo.
 5. Opcional: copia `robotito/arduino_secrets.example.h` como `arduino_secrets.h` y complétalo.
    Su WiFi se usa solo la primera vez (luego manda lo guardado), y si trae los datos de un broker
@@ -192,8 +205,9 @@ convivir en la misma red. El nombre se cambia en la página de configuración o 
 **Cambiar de WiFi** (te mudaste, cambió la clave): pulsa **reset**, espera a que aparezca abajo
 *"Pulsa reset otra vez para configurar el WiFi"* (1–2 s) y pulsa reset de nuevo. No lo pulses
 dos veces muy rápido: eso abre el cargador de programas del Arduino (LED naranjo latiendo).
-También: *Ajustes → Cambiar WiFi* en su página. Si un día no logra conectarse durante 3 minutos
-seguidos, abre solo el modo configuración por 5 minutos y luego vuelve a intentar.
+También: *Ajustes → Cambiar WiFi* en su página. Si al encenderlo no logra conectarse en 3 minutos
+(por ejemplo, cambió la clave), abre solo el modo configuración por 5 minutos y luego vuelve a
+intentar. Si el WiFi se cae después de haber conectado, solo reintenta, sin abrir ese modo.
 
 ### Su página y el emparejamiento
 
@@ -228,6 +242,8 @@ Pestaña **Ajustes**:
 
 1. En Arduino IDE: *Sketch → Exportar binario compilado* (genera `robotito.ino.bin` en `build/`).
    Con arduino-cli: `arduino-cli compile --profile nano_33_iot --output-dir robotito/build robotito`.
+   Para que `salud` traduzca los cuelgues, guarda una copia del `.elf` con su versión:
+   `cp robotito/build/robotito.ino.elf robotito/build/robotito-<versión>.elf`.
 2. En su página: *Ajustes → Actualizar programa* → elige el `.bin`.
 3. Tarda ~25 s en subir y ~40 s en instalarse; luego vuelve solo con la versión nueva. Los
    ajustes, el WiFi y los equipos emparejados se conservan.
@@ -278,7 +294,7 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /decir?t=Hola` | Muestra el texto y la boca lo "dice" con el zumbador |
 | `GET /dato?k=1&n=CPU&v=37%25` | Métrica propia en la casilla 1–4 (sin `n` ni `v`: vuelve la normal) |
 | `GET /brillo?v=60` · `GET /sonido?on=1&vol=30` | Brillo (0–100) y sonido; quedan guardados |
-| `GET /ajustes` | Lee los ajustes. Para cambiarlos: `?nombre=..&noche=1&desde=22&hasta=8&alt=100` |
+| `GET /ajustes` | Lee los ajustes. Para cambiarlos: `?nombre=..&noche=1&desde=22&hasta=8&alt=100&estilo=1` (`estilo`: 0 dibujo, 1 clásico) |
 | `GET /ajustes` (reacciones) | `?rc=1&rw=1&rs=1` (al clima, al WiFi, con sonido) · `tf=19&ti1=21&ti2=23&tc=25.5` (°C) · `hs=40&hh=60` (%) · `ta=-1.5` (corrige el sensor) |
 | `GET /probar?r=frio` | Muestra una reacción al tiro: `frio`, `ideal`, `calor`, `almuerzo`, `seca`, `humeda`, `quieto`, `wifi_regular`, `wifi_mala`, `wifi_muy_mala`, `wifi_buena`, `sin_wifi` |
 | `GET /hora?tz=-180` | Zona horaria en minutos respecto de UTC (Chile: −180) |
@@ -287,6 +303,8 @@ Sin llave responde `401 {"error":"emparejar"}`; con un código errado, `403` (5 
 | `GET /diag` · `GET /i2c` | Diagnóstico: último reinicio/cuelgue y pantallas detectadas en cada bus |
 | `GET /historial[?borrar=1]` | Últimos 20 reinicios: causa, paso donde se trabó, hora, tiempo encendido, memoria mínima, WiFi |
 | `POST /ota` | Actualización: el `.bin` en el cuerpo |
+| `GET /imu` · `GET /imu/calibrar` | Sensor de movimiento: aceleración, giro, inclinación y ms quieto. `calibrar` toma como cero la posición actual (déjalo quieto) |
+| `GET /imu/eje?paso=x` · `?paso=y` | Asistente de inclinación: inclínalo a tu derecha (`x`) y luego hacia adelante (`y`); queda guardado. `400` si casi no se movió |
 | `GET /almacen` | Archivos en la memoria del módulo WiFi. `?medir=1` mide el espacio libre (~25 s); `?limpiar=1` borra los que quedaron de pruebas (nunca los ajustes ni el historial) |
 | `GET /ota/ultima` | Cómo terminó la última actualización por WiFi: `motivo` (`ok`, `se corto la conexion`, `20 s sin datos`…), bytes recibidos, segundos y la escritura más lenta del módulo WiFi. `POST /ota?b=127` cambia el tamaño de cada escritura (127, 255, 511 o 1023, el normal) |
 | `GET /wifi/cambiar` · `/olvidar` · `/reiniciar` | Modo configuración · desautorizar equipos · reiniciar |
@@ -490,7 +508,8 @@ y el contraste de los ojos. Mientras está activo, la línea de arriba de la boc
 
 Necesita en `~/Library/Application Support/Robotito/config.json`, además de la llave del
 emparejamiento: `"camara": {"host": "robotito-cam.local", "ip": "192.168.1.51", "clave": "..."}`.
-`mac/config.example.json` trae todas las opciones con sus valores por defecto.
+`mac/config.example.json` trae todas las opciones con sus valores por defecto; `ip`, `token` y la
+clave de la cámara van vacíos: los completa el emparejamiento (o tú, con lo que muestra el puerto serie).
 Ajustes opcionales en `"vision": {...}`: `espejo` (si los ojos miran al lado contrario),
 `invertirY`, `gananciaX`/`gananciaY`, `luzNormal`, `luzOscura` y `brilloMinimo`.
 
@@ -566,9 +585,26 @@ tiempo estuvo el WiFi en cada calidad y si los cuelgues coinciden con señal mal
 | enamorado | La 3ª sonrisa del día que te devuelve (cámara) · secuencia «enamorarse» |
 
 El modo automático solo elige expresiones tranquilas (nada de ko, llorando o furioso sin motivo).
-Para que `robotito-claude.py` funcione si cambias el script: cópialo de nuevo a
-`~/Library/Application Support/Robotito/`. Usa el cliente de `robotito-notificaciones.py`, que
-`instalar-inicio.sh` deja en esa misma carpeta.
+
+**Caras con Claude Code.** Ningún instalador copia `robotito-claude.py`: hazlo a mano (y de nuevo
+cada vez que cambies el script). Usa el cliente de `robotito-notificaciones.py`, que
+`instalar-inicio.sh` deja en esa misma carpeta, y la llave del emparejamiento.
+
+```bash
+cp mac/robotito-claude.py ~/Library/Application\ Support/Robotito/
+```
+
+Luego agrega los hooks en `~/.claude/settings.json` (junto a lo que ya tengas en `"hooks"`):
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 \"$HOME/Library/Application Support/Robotito/robotito-claude.py\" pensando"}]}],
+    "PreToolUse": [{"matcher": "", "hooks": [{"type": "command", "command": "python3 \"$HOME/Library/Application Support/Robotito/robotito-claude.py\" trabajando"}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "python3 \"$HOME/Library/Application Support/Robotito/robotito-claude.py\" listo"}]}]
+  }
+}
+```
 
 ## 4. Cómo funciona
 
@@ -607,7 +643,7 @@ python3 mac/robotito-notificaciones.py salud        # últimas 24 h
 python3 mac/robotito-notificaciones.py salud 72     # últimas 72 h
 ```
 
-Muestra disponibilidad, memoria, señal WiFi, el paso más lento y el historial de reinicios guardado en Robotito. Si existe `robotito/build/robotito-<versión>.elf`, traduce la dirección del cuelgue al nombre de la función: guarda el `.elf` de cada versión que subas (la carpeta `build/` no se sube a git).
+Muestra disponibilidad, memoria, señal WiFi, el paso más lento y el historial de reinicios guardado en Robotito. Si existe `robotito/build/robotito-<versión>.elf` (ver [Actualizar por WiFi](#actualizar-por-wifi)), traduce la dirección del cuelgue al nombre de la función: guarda el `.elf` de cada versión que subas (la carpeta `build/` no se sube a git).
 
 **Nota técnica (WiFiNINA 2.1.1 + firmware 1.5.0):** las *Preferences* del módulo no sobreviven a
 un reinicio, y los archivos solo se guardan bien si (largo del nombre + largo de cada bloque)
