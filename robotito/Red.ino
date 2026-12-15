@@ -109,7 +109,11 @@ void revisarRed() {
         if (++sinModulo > 40) diag.reiniciar(M_SIN_MODULO);
         return;
       }
-      if (millis() - inicioIntento < 20000) return;
+      // Recién encendido, el primer intento falla a los ~1,6 s (WL_CONNECT_FAILED) y el
+      // siguiente conecta: se reintenta al tiro en vez de esperar los 20 s. Solo los 3 primeros,
+      // para que una clave mala no reintente cada 2 s. #26
+      bool reintentarYa = st == WL_CONNECT_FAILED && intentosRed < 3;
+      if (!reintentarYa && millis() - inicioIntento < 20000) return;
       intentosRed++;
       Serial.print(F("No conecta (intento "));
       Serial.print(intentosRed);
