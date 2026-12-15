@@ -710,7 +710,7 @@ void atenderConfig(WiFiClient &c, Peticion &p) {
     strcpy(aj.clave, clave);
     if (nombre[0]) strcpy(aj.nombre, nombre);
     aj.recienConfigurado = true;
-    almacen.guardar(aj);
+    if (!guardado(c)) return;
     if (nombre[0]) strcpy(nombreRed, nombre);
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true,\"nombre\":"));
@@ -747,12 +747,20 @@ bool mismaLlave(const char *t, const char *llave) {
 bool llaveValida(const Peticion &p) { return mismaLlave(p.token, aj.token); }
 bool llaveAlertaValida(const Peticion &p) { return mismaLlave(p.token, aj.tokenAlertas); }
 
+// Guarda los ajustes. Si el módulo no los guardó, responde 500 y devuelve false: el cambio
+// vale hasta reiniciar (#7).
+bool guardado(WiFiClient &c) {
+  if (almacen.guardar(aj)) return true;
+  error(c, 500, "No se pudieron guardar los ajustes: valen hasta reiniciar");
+  return false;
+}
+
 // Llave que solo sirve para una cosa (alertas, visión): la crea si falta, o una nueva con
 // ?nuevo=1 (la anterior deja de servir), y la entrega.
 void entregarLlave(WiFiClient &c, const char *q, char *llave) {
   if (!llave[0] || paramNum(q, "nuevo", 0) == 1) {
     Identidad::nuevaLlave(llave);
-    almacen.guardar(aj);
+    if (!guardado(c)) return;
   }
   cabeceras(c, 200, "application/json");
   c.print(F("{\"token\":"));
@@ -978,7 +986,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
       sonido.setVolumen(aj.volumen);
       sonido.reproducir(SND_GUINO);  // muestra de cómo suena con el volumen nuevo
     }
-    if (on >= 0 || vol >= 0) almacen.guardar(aj);
+    if ((on >= 0 || vol >= 0) && !guardado(c)) return;
     enviarEstado(c);
   } else if (strcmp(ruta, "/m") == 0) {
     char raw[200], texto[53];
@@ -1009,7 +1017,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   } else if (strcmp(ruta, "/brillo") == 0) {
     aj.brillo = constrain(paramNum(q, "v", aj.brillo), 0, 100);
     boca.setBrillo(aj.brillo);
-    almacen.guardar(aj);
+    if (!guardado(c)) return;
     enviarEstado(c);
   } else if (strcmp(ruta, "/estado") == 0) {
     enviarEstado(c);
@@ -1067,14 +1075,17 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
       clima.setAjuste(aj.tAjuste10 / 10.0f);
       cambio = true;
     }
-    if (cambio) { almacen.guardar(aj); ultimosDatos = 0; }
+    if (cambio) {
+      ultimosDatos = 0;
+      if (!guardado(c)) return;
+    }
     enviarAjustes(c);
   } else if (strcmp(ruta, "/hora") == 0) {
     long tz = paramNum(q, "tz", 9999);
     if (tz >= -840 && tz <= 840 && (!aj.zonaOk || aj.zonaMin != tz)) {
       aj.zonaMin = tz;
       aj.zonaOk = true;
-      almacen.guardar(aj);
+      if (!guardado(c)) return;
     }
     enviarEstado(c);
   } else if (strcmp(ruta, "/diag") == 0) {
@@ -1090,7 +1101,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
       aj.altitud = v[0] ? aNumero(v) : NAN;
       clima.setAltitudConocida(aj.altitud);
       aj.altitud = clima.altitud();
-      almacen.guardar(aj);
+      if (!guardado(c)) return;
     }
     cabeceras(c, 200, "application/json");
     imprimirClimaJSON(c);
@@ -1115,7 +1126,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     aj.imuEjeX = imu.ejeX(); aj.imuSignoX = imu.signoX();
     aj.imuEjeY = imu.ejeY(); aj.imuSignoY = imu.signoY();
     if (v[0] == 'y') aj.imuCalibrada = true;
-    almacen.guardar(aj);
+    if (!guardado(c)) return;
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true}"));
   } else if (strcmp(ruta, "/imu") == 0 || strcmp(ruta, "/imu/calibrar") == 0) {
@@ -1170,7 +1181,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
   } else if (strcmp(ruta, "/olvidar") == 0) {
     if (!confirmado(c)) return;
     Identidad::nuevaLlave(aj.token);  // los demás equipos tendrán que emparejarse de nuevo
-    almacen.guardar(aj);
+    if (!guardado(c)) return;
     cabeceras(c, 200, "application/json");
     c.print(F("{\"token\":"));
     jsonTexto(c, aj.token);

@@ -102,3 +102,30 @@ PRUEBA(ajustes_guardan_la_llave_de_vision) {
   VERDAD(al.cargar(b));
   IGUAL_TEXTO(b.tokenVision, "fedcba9876543210fedcba9876543210");
 }
+
+// Si el módulo no guarda, guardar lo dice (la API responde 500, #7) y quedan los de antes.
+PRUEBA(ajustes_guardar_avisa_si_el_modulo_no_guarda) {
+  falso::borrarArchivos();
+  Almacen al;
+  VERDAD(al.begin());
+  Ajustes a;
+  a.brillo = 37;
+  VERDAD(al.guardar(a));
+  falso::escrituraFalla = true;
+  a.brillo = 90;
+  VERDAD(!al.guardar(a));
+  falso::escrituraFalla = false;
+  Ajustes b;
+  VERDAD(al.cargar(b));
+  IGUAL(b.brillo, 37);
+}
+
+PRUEBA(ajustes_guardar_sin_modulo_avisa) {
+  falso::borrarArchivos();
+  WiFi.estado = WL_NO_MODULE;
+  Almacen al;
+  VERDAD(!al.begin());
+  Ajustes a;
+  VERDAD(!al.guardar(a));
+  WiFi.estado = WL_CONNECTED;
+}
