@@ -30,7 +30,9 @@ float logf(float x) {
   return s + e * 0.69314718f;
 }
 
-// e^x = 2^n · e^r, con |r| <= ln2/2: Taylor de 8 términos (error relativo < 1e-7)
+// e^x = 2^n · e^r, con |r| <= ln2/2: Taylor de 8 términos. Error relativo < 1e-7 con |x| <= 5,
+// el rango que usa Robotito; crece con |x| (hasta ~4e-6 cerca de 88) porque ln 2 va en una sola
+// constante float y su error se multiplica por n. Partirla en dos lo arreglaría (#21).
 float expf(float x) {
   if (isnan(x)) return x;
   if (x > 88.7f) return INFINITY;

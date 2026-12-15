@@ -49,7 +49,7 @@ PRUEBA(expf_en_el_rango_que_usa_robotito) {
 }
 
 PRUEBA(expf_en_todo_el_rango) {
-  // Hoy el error crece con |x| (hasta ~4e-6): ver #21. Al arreglarlo, esta tolerancia baja a TOL.
+  // Fuera de |x| <= 5 el error crece con |x|, hasta ~4e-6: es lo que promete matematica.cpp (#21).
   for (double x = -87; x < 88; x += 0.173) CERCA(rbt_expf((float)x), exp((float)x), 5e-6);
 }
 
