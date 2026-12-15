@@ -313,6 +313,14 @@ class SinLlave(Exception):
     pass
 
 
+def es_robotito(host, timeout):
+    """¿En esa dirección responde Robotito? (/hola no pide llave)"""
+    try:
+        return json.loads(urllib.request.urlopen(f"http://{host}/hola", timeout=timeout).read()).get("robotito") is True
+    except Exception:
+        return False
+
+
 def pedir(ruta, datos=None, llave=True, timeout=8):
     """Manda una orden a Robotito y devuelve la respuesta (JSON ya leído).
     Prueba primero la última IP que funcionó (no depende del mDNS), luego el nombre."""
@@ -320,6 +328,11 @@ def pedir(ruta, datos=None, llave=True, timeout=8):
     destinos = [_ip_conocida, ROBOTITO, ROBOTITO_IP]
     error = None
     for host in dict.fromkeys(d for d in destinos if d):
+        # Una IP guardada puede tenerla ahora otro aparato (el router la reasignó): antes de
+        # mandarle la llave, confirma que es Robotito. Por nombre, el mDNS ya dice quién es. #2
+        if llave and LLAVE and re.match(r"^\d+\.\d+\.\d+\.\d+(:\d+)?$", host) and not es_robotito(host, timeout):
+            error = f"{host} no es Robotito"
+            continue
         req = urllib.request.Request(f"http://{host}{ruta}", data=datos, method="POST" if datos else "GET")
         if llave and LLAVE:
             req.add_header("X-Robotito-Token", LLAVE)
