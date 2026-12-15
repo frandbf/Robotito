@@ -43,7 +43,7 @@ def servicio(cargar, tmp_path, monkeypatch):
     monkeypatch.setattr(notif.threading, "Thread", lambda **k: type("T", (), {"start": lambda s: None})())
     monkeypatch.setattr(notif.sys, "argv", ["robotito-notificaciones.py"])
     avisos = []
-    monkeypatch.setattr(notif, "avisar", lambda tipo, texto, app="", icono=None: avisos.append(texto))
+    monkeypatch.setattr(notif.mensajero, "avisar", lambda tipo, texto, app="", icono=None: avisos.append(texto))
 
     def correr(pasos):
         """pasos: una función por vuelta del ciclo, que cambia la base antes de esa lectura."""
