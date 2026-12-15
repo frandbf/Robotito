@@ -19,8 +19,18 @@ gitProjectRoot: $RAIZ
 FIN
 export MULL_CONFIG="$TMP/mull.yml"
 
-# Mull necesita un comando de compilación por archivo (lo guarda -grecord-command-line).
 cd "$RAIZ/tests/host"
+
+# Primero, que toda línea cambiada la ejecute alguna prueba (Mull no ve las funciones inline que
+# nadie llama, porque el compilador no las genera; la cobertura sí, con 0 ejecuciones). #30
+clang++-18 -std=c++17 -O0 -ffp-contract=off -fprofile-instr-generate -fcoverage-mapping -I. \
+  -o "$TMP/cobertura" principal.cpp probar_*.cpp -lm
+LLVM_PROFILE_FILE="$TMP/cobertura.profraw" "$TMP/cobertura" > /dev/null
+llvm-profdata-18 merge -o "$TMP/cobertura.profdata" "$TMP/cobertura.profraw"
+llvm-cov-18 export -format=lcov -instr-profile="$TMP/cobertura.profdata" "$TMP/cobertura" > "$TMP/cobertura.lcov"
+python3 "$RAIZ/.github/scripts/sin-probar.py" "$BASE" "$TMP/cobertura.lcov"
+
+# Mull necesita un comando de compilación por archivo (lo guarda -grecord-command-line).
 for f in principal.cpp probar_*.cpp; do
   clang++-18 -std=c++17 -O0 -g -grecord-command-line -ffp-contract=off \
     -fpass-plugin=/usr/lib/mull-ir-frontend-18 -I. -c "$f" -o "$TMP/${f%.cpp}.o"
