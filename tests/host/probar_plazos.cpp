@@ -35,10 +35,12 @@ static float huellaExp(float x) {
 #include "prueba.h"
 
 // Huellas del guion del final del archivo. Las de #29 son iguales a las de main salvo por el
-// remate del chiste, que ahora aparece hasta 1 ms antes (main sumaba "| 1" al plazo).
-static const uint64_t HUELLA_DIA_1 = 0x1bd2d18b9e220897ULL;
-static const uint64_t HUELLA_2_31 = 0x089f14568563e975ULL;
-static const uint64_t HUELLA_CLASICO = 0x1167b09b9af75c52ULL;
+// remate del chiste, que ahora aparece hasta 1 ms antes (main sumaba "| 1" al plazo). Las de #8
+// cambian solo donde otra cara interrumpe la de un aviso (el guiño a los 281 s y la risa del
+// chiste): sin esas dos escenas, la huella de la rama es igual a la de main.
+static const uint64_t HUELLA_DIA_1 = 0x87403e4ef9a10f92ULL;
+static const uint64_t HUELLA_2_31 = 0xd6c92e8911fb01b0ULL;
+static const uint64_t HUELLA_CLASICO = 0x5701bdd481a8b92dULL;
 
 static const uint32_t DIA_1 = 86400000UL;             // un día encendido: todo andaba bien
 static const uint32_t DIA_25 = 0x80000000UL + 60000;  // pasado 2^31 ms (24,8 días)
@@ -254,6 +256,61 @@ PRUEBA(ojos_con_aviso_miran_abajo_y_echan_vistazos) {
     VERDAD(cambios >= 60000 / 3200 / 2);
     VERDAD(cambios <= 60000 / 700 + 1);
   }
+}
+
+// Una sacudida (MAREADO 3,5 s) en medio de un aviso de error de 30 s: al terminar, la cara vuelve
+// a la del aviso (TRISTE) mientras el ícono siga en la boca, no a la de antes del aviso. #8
+PRUEBA(ojos_la_cara_del_aviso_sobrevive_a_una_sacudida) {
+  for (uint32_t desde : {DIA_1, DIA_25}) {
+    falso::ms = desde;
+    Ojos o(ojoIzq, ojoDer);
+    o.setExpresion(ESPERANDO);
+    o.avisar(AVISO_ERROR, 30000);
+    correr(o, 1000);
+    IGUAL(o.expresion(), TRISTE);
+    o.expresionTemporal(MAREADO, 3500);
+    correr(o, 1000);
+    IGUAL(o.expresion(), MAREADO);
+    correr(o, 3000);
+    IGUAL(o.aviso(), AVISO_ERROR);
+    IGUAL(o.expresion(), TRISTE);
+    correr(o, 25100);  // 30,1 s desde el aviso
+    IGUAL(o.aviso(), AVISO_NINGUNO);
+    IGUAL(o.expresion(), ESPERANDO);
+  }
+}
+
+// Si la cara que interrumpe es la misma del aviso, al vencer se queda: sin volver a la de antes,
+// sin reiniciarla y sin contar un cambio (que en el robot suena).
+PRUEBA(ojos_la_misma_cara_del_aviso_no_se_pierde_ni_se_repite) {
+  falso::ms = DIA_1;
+  Ojos o(ojoIzq, ojoDer);
+  o.setExpresion(ESPERANDO);
+  o.avisar(AVISO_ERROR, 30000);
+  correr(o, 1000);
+  o.expresionTemporal(TRISTE, 2000);
+  correr(o, 1000);
+  uint32_t cambios = o.cambios();
+  correr(o, 2000);  // venció la temporal; el aviso sigue
+  IGUAL(o.expresion(), TRISTE);
+  IGUAL(o.cambios(), cambios);
+  correr(o, 26100);
+  IGUAL(o.expresion(), ESPERANDO);
+}
+
+PRUEBA(ojos_quitar_el_aviso_en_plena_sacudida_vuelve_a_la_cara_de_antes) {
+  falso::ms = DIA_1;
+  Ojos o(ojoIzq, ojoDer);
+  o.setExpresion(FELIZ);
+  o.avisar(AVISO_ERROR, 30000);
+  correr(o, 1000);
+  o.expresionTemporal(MAREADO, 3500);
+  correr(o, 500);
+  o.quitarAviso();
+  correr(o, 100);
+  IGUAL(o.expresion(), FELIZ);
+  correr(o, 5000);
+  IGUAL(o.expresion(), FELIZ);
 }
 
 PRUEBA(ojos_pensando_van_de_un_lado_a_otro_cada_2_a_4_5_s) {

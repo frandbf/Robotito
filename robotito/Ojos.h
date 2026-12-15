@@ -178,14 +178,18 @@ public:
 
   // Muestra un aviso durante 'ms' y luego vuelve a la expresión que tenía.
   // (El ícono y el texto los dibuja la pantalla de la boca.)
-  void avisar(Aviso a, uint32_t ms) {
-    if (a == AVISO_NINGUNO || a >= NUM_AVISOS) return;
-    // Las alertas ponen cara: contento si salió bien, sorprendido con una advertencia, triste con un error
+  // Las alertas ponen cara: contento si salió bien, sorprendido con una advertencia, triste con un error
+  static Expresion caraDe(Aviso a) {
     static const Expresion CARA[NUM_AVISOS] = {
       ESPERANDO, ESPERANDO, ESPERANDO, ESPERANDO, ESPERANDO, ESPERANDO,
       ESPERANDO, FELIZ, SORPRENDIDO, TRISTE, FELIZ
     };
-    expresionTemporal(CARA[a], ms);
+    return CARA[a];
+  }
+
+  void avisar(Aviso a, uint32_t ms) {
+    if (a == AVISO_NINGUNO || a >= NUM_AVISOS) return;
+    expresionTemporal(caraDe(a), ms);
     _aviso = a;
     _avisoDura.empezar(millis(), ms);
     // Primero mira bien hacia abajo, al ícono en la pantalla de la boca, y se queda ahí un rato
@@ -293,7 +297,16 @@ public:
     contarFps(now);
 
     if (_aviso != AVISO_NINGUNO && !_avisoDura.corre(now)) _aviso = AVISO_NINGUNO;
-    if (_temporal.vencio(now)) aplicar(_exprPrevia);
+    if (_temporal.vencio(now)) {
+      // Si otra expresión (una sacudida) interrumpió la del aviso, vuelve a la del aviso mientras
+      // el ícono siga en la boca; al terminar el aviso, a la de antes. #8
+      if (_aviso != AVISO_NINGUNO) {
+        if (_expr != caraDe(_aviso)) aplicar(caraDe(_aviso));  // si ya la tiene, no la reinicia ni suena
+        _temporal = _avisoDura;
+      } else {
+        aplicar(_exprPrevia);
+      }
+    }
     if (_sec != SEC_NINGUNA) {
       avanzarSecuencia(now);
     } else if (!_temporal.activo() && _auto && !_esperaAuto.corre(now)) {
