@@ -29,7 +29,7 @@ def correr_servicio(cargar, tmp_path, monkeypatch, lecturas):
 
     def base():
         c = sqlite3.connect(":memory:")
-        c.executescript("create table record(rec_id, app_id, data); create table app(app_id, identifier);")
+        c.executescript("create table record(rec_id INTEGER PRIMARY KEY, app_id, uuid, data); create table app(app_id, identifier);")
         return c
 
     pendientes = [True] + list(lecturas)
