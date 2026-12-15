@@ -611,6 +611,7 @@ class Chistes:
     def __init__(self):
         self.proximo = time.time() + 60 * random.uniform(*CHISTE_CADA_MIN)
         self.listo = None        # (pregunta, remate) esperando a que Robotito esté libre
+        self.reintento = time.time()  # si estaba ocupado: no antes de esta hora (#9)
         self.pidiendo = False
         self.historial = leer_historial()
 
@@ -629,10 +630,12 @@ class Chistes:
             if en_silencio():
                 self.listo = None
                 return
+            if ahora < self.reintento:
+                return
             pregunta, remate = self.listo
             try:
                 if not mandar_chiste(pregunta, remate):
-                    self.proximo = ahora + 300   # ocupado: se intenta en 5 minutos con el mismo
+                    self.reintento = ahora + 300   # ocupado: se intenta en 5 minutos con el mismo
                     return
                 print(hora(), "→ chiste:", pregunta, "→", remate)
                 self.historial.append(f"{pregunta} -> {remate}")
