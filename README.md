@@ -268,7 +268,7 @@ La CI (`.github/workflows/ci.yml`) compila cada cambio y falla si el `.bin` pasa
 
 ### API (para controlarlo desde otro programa)
 
-Todo pide la llave del emparejamiento en la cabecera `X-Robotito-Token` (o `?k=` en la URL), salvo
+Todo pide la llave del emparejamiento en la cabecera `X-Robotito-Token`, salvo
 `/`, `/hola` y el emparejamiento. Para obtener una llave desde un programa:
 
 ```bash
@@ -695,12 +695,13 @@ se mira en el Monitor Serie a 115200 baudios):
 - Las claves van en `arduino_secrets.h` y en `~/Library/Application Support/Robotito/config.json`,
   que nunca se suben a git. Los programas compilados (`build/`, `*.bin`, `*.elf`) llevan esas
   claves adentro: no los compartas.
-- La API de Robotito y la de la cámara van por HTTP dentro de tu red y aceptan la llave en la URL
-  (`?k=`). Es razonable en la casa, pero **no las expongas a internet**. Para recibir alertas
-  desde afuera usa MQTT o el túnel, que solo deja pasar `/alerta` con su propia llave.
-- **Dentro de tu WiFi, la llave viaja sin cifrar**: en la cabecera `X-Robotito-Token`, en `?k=` y
+- La API de Robotito y la de la cámara van por HTTP dentro de tu red (la cámara acepta su clave en
+  la URL, `?k=`, para el video). Es razonable en la casa, pero **no las expongas a internet**.
+  Para recibir alertas desde afuera usa MQTT o el túnel, que solo deja pasar `/alerta` con su propia llave.
+- **Dentro de tu WiFi, la llave viaja sin cifrar**: en la cabecera `X-Robotito-Token` y
   en cada paquete UDP de la visión. Quien conozca la clave de tu WiFi puede capturarla, y con
-  ella manejar a Robotito y hasta cargarle otro programa. Por eso, a las visitas dales la **red de
+  ella manejar a Robotito; instalarle otro programa u olvidar los equipos piden además el código
+  de su pantalla. Por eso, a las visitas dales la **red de
   invitados** del router, no la principal. Si sospechas que alguien la tiene: *Ajustes → Olvidar
   equipos* crea una llave nueva (y vuelve a emparejar el Mac); la de alertas se cambia aparte.
 - El emparejamiento se bloquea solo si alguien prueba códigos (ver *Su página y el

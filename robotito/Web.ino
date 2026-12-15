@@ -751,14 +751,8 @@ bool mismaLlave(const char *t, const char *llave) {
   return dif == 0;
 }
 
-bool llaveValida(const Peticion &p) {
-  char k[40];
-  const char *t = p.token;
-  if (!t[0] && param(p.query, "k", k, sizeof(k))) t = k;
-  return mismaLlave(t, aj.token);
-}
-
-// La llave de alertas solo va en la cabecera (una URL queda guardada en registros)
+// Las llaves solo van en la cabecera: una URL queda guardada en historiales y registros (#4)
+bool llaveValida(const Peticion &p) { return mismaLlave(p.token, aj.token); }
 bool llaveAlertaValida(const Peticion &p) { return mismaLlave(p.token, aj.tokenAlertas); }
 
 // ---- POST /alerta (el JSON lo lee Alerta.h) ----------------------------------
