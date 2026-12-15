@@ -58,6 +58,22 @@ bool empiezaCon(const char *s, const char *prefijo) {
   return true;
 }
 
+// Tras responder un error sin leer el cuerpo (401, 413...), lo que quedó por llegar se lee y se
+// bota antes de cerrar: si no, el módulo corta con un RST y el cliente ve "se cortó la conexión"
+// en vez del error (#7). Con tope: hasta 32 KB o 2 s, y 200 ms sin datos bastan para terminar.
+void descartarCuerpo(WiFiClient &c) {
+  uint8_t basura[64];
+  long total = 0;
+  Plazo limite;
+  limite.empezar(millis(), 2000);
+  uint32_t ultimo = millis();
+  while (total < 32768 && limite.corre(millis()) && millis() - ultimo < 200 && c.connected()) {
+    diag.alimentar();
+    int n = c.available() ? c.read(basura, sizeof(basura)) : 0;
+    if (n > 0) { total += n; ultimo = millis(); }
+  }
+}
+
 bool leerPeticion(WiFiClient &c, Peticion &p) {
   memset(&p, 0, sizeof(p));
   char linea[300];
@@ -128,7 +144,10 @@ void utf8ACP437(const char *b, char *out, size_t max);
 
 // ---- Respuestas ---------------------------------------------------------------
 
+int codigoRespondido = 0;  // el de la última respuesta: si fue un error, el cuerpo quedó sin leer
+
 void cabeceras(WiFiClient &c, int codigo, const char *tipo) {
+  codigoRespondido = codigo;
   const char *txt = "OK";
   switch (codigo) {
     case 204: txt = "No Content"; break;
@@ -1118,9 +1137,11 @@ void atenderCliente() {
   Identidad::revolver(micros());
   diagRuta(p.ruta);
   diagPaso(P_CLIENTE_RESPONDER);
+  codigoRespondido = 0;
   if (p.larga) error(c, 414, "La direccion es muy larga: hasta 219 letras despues del ? (las tildes cuentan 6)");
   else if (modoRed == RED_CONFIG) atenderConfig(c, p);
   else atenderNormal(c, p);
+  if (p.largo > 0 && codigoRespondido >= 400) descartarCuerpo(c);
   delay(1);
   c.stop();
   diagPaso(P_CLIENTE);
