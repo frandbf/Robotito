@@ -217,3 +217,41 @@ def test_el_hook_de_claude_no_espera_mas_de_2_s(tmp_path, monkeypatch, aparatos)
     inicio = time.monotonic()
     correr_hook_de_claude(tmp_path, monkeypatch, {"host": f"localhost:{a}", "token": LLAVE})
     assert time.monotonic() - inicio < 2.5
+
+
+# ---- robotito-vigia.sh (insignias del Dock) -------------------------------------------------
+
+def correr_vigia_prueba(tmp_path, config):
+    """bash robotito-vigia.sh prueba, con HOME temporal y sleep falso (no espera los 12 s)."""
+    ruta = tmp_path / "Library" / "Application Support" / "Robotito" / "config.json"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(json.dumps(config))
+    falsos = tmp_path / "falsos"
+    falsos.mkdir(exist_ok=True)
+    (falsos / "sleep").write_text("#!/bin/bash\ntrue\n")
+    (falsos / "sleep").chmod(0o755)
+    entorno = {"HOME": str(tmp_path), "PATH": f"{falsos}:/usr/bin:/bin"}
+    return subprocess.run(["bash", os.path.join(MAC, "robotito-vigia.sh"), "prueba"], env=entorno,
+                          capture_output=True, text=True, timeout=60)
+
+
+def test_el_vigia_llega_por_la_ip_guardada_si_el_nombre_no_resuelve(tmp_path, aparatos):
+    a = puerto_libre()
+    robot = aparatos(a)
+    correr_vigia_prueba(tmp_path, {"host": "robotito-que-no-existe.invalid", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    assert [r.split("?")[0] for r in robot.rutas if r.startswith("/n/")] == ["/n/email", "/n/slack", "/n/mensaje"]
+    assert "t=Juan+P%C3%A9rez" in robot.rutas[1]
+
+
+def test_el_vigia_no_manda_la_llave_a_una_ip_que_no_es_robotito(tmp_path, aparatos):
+    a, b = puerto_libre(), puerto_libre()
+    impresora, robot = aparatos(a, robotito=False), aparatos(b)
+    correr_vigia_prueba(tmp_path, {"host": f"localhost:{b}", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    assert LLAVE not in impresora.llaves
+    assert sorted(r.split("?")[0] for r in robot.rutas if r.startswith("/n/")) == ["/n/email", "/n/mensaje", "/n/slack"]
+
+
+def test_el_vigia_sin_emparejar_no_arranca(tmp_path):
+    salida = correr_vigia_prueba(tmp_path, {})
+    assert salida.returncode == 1
+    assert "emparejar" in salida.stdout
