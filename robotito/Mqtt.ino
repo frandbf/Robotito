@@ -10,8 +10,10 @@
 // Mensaje: el mismo JSON de POST /alerta ({"tipo":"error","mensaje":..,"submensaje":..}).
 // Si llega texto plano, se muestra igual como alerta de error (para no perder avisos).
 //
-// Ojo: la conexión TLS tarda ~6 s y bloquea (los ojos se quedan quietos). Pasa solo al
-// conectarse: al encender y si se corta. Reintentos cada 10 s, 20 s, 40 s... hasta 5 min.
+// Ojo: la conexión TLS tarda de 2 a 13 s y bloquea (los ojos se quedan quietos): la hace el
+// módulo WiFi y WiFiNINA no tiene una versión sin espera. Pasa solo al conectarse: al encender y
+// si se corta. Para que la pausa se entienda, antes pone cara de «pensando» y "Conectando
+// alertas..." (#25). Reintentos cada 10 s, 20 s, 40 s... hasta 5 min.
 // El módulo WiFi alimenta el watchdog mientras espera (setFeedWatchdogFunc).
 
 #if CON_MQTT
@@ -25,6 +27,7 @@ MqttClient mqtt(mqttSSL);
 
 bool mqttEstabaConectado = false;
 Plazo mqttReintento;  // apagado: puede intentar conectarse ya
+Plazo mqttPreparando;  // la cara de «pensando» alcanza a verse antes de la pausa (#25)
 uint32_t mqttEspera = 10000, mqttUltimoPoll = 0, mqttUltimaConexionMs = 0;
 uint16_t mqttAlertas = 0, mqttConexiones = 0, mqttFallos = 0;
 int mqttUltimoError = 0;
@@ -91,8 +94,6 @@ void mqttAlRecibir(int largo) {
 
 void mqttConectar() {
   bool primera = mqttConexiones == 0 && mqttFallos == 0;
-  if (!primera && !noche) boca.mensaje("Conectando alertas...", BOCA_BLANCO, 8000);
-  actualizarBoca();  // que el aviso se vea antes de los ~6 s quietos
 
   mqtt.setId(nombreRed);  // robotito-xxxx: uno distinto por placa
   mqtt.setUsernamePassword(SECRET_MQTT_USUARIO, SECRET_MQTT_CLAVE);
@@ -114,7 +115,12 @@ void mqttConectar() {
     Serial.print(F("MQTT: conectado en "));
     Serial.print(mqttUltimaConexionMs);
     Serial.println(F(" ms"));
-    if (!primera) boca.mensaje("Alertas conectadas", BOCA_BLANCO, 3000);
+    if (noche) {
+    } else if (primera) {
+      mostrarDireccion(12000);  // "Conectando alertas..." la tapó
+    } else {
+      boca.mensaje("Alertas conectadas", BOCA_BLANCO, 3000);
+    }
   } else {
     mqttUltimoError = mqtt.connectError();
     mqttFallos++;
@@ -133,6 +139,7 @@ void revisarMqtt() {
   if (modoRed != RED_OK) {  // sin WiFi: suelta la conexión y espera a que vuelva
     if (mqttEstabaConectado) { mqtt.stop(); mqttEstabaConectado = false; }
     mqttReintento.empezar(millis(), 3000);  // al volver el WiFi, deja respirar 3 s
+    mqttPreparando.apagar();
     return;
   }
   if (mqtt.connected()) {
@@ -150,6 +157,15 @@ void revisarMqtt() {
   }
   if (mqttReintento.corre(millis())) return;
   if (boca.hayEspecial()) { mqttReintento.empezar(millis(), 5000); return; }  // no tapar un QR o una alerta
+  if (!mqttPreparando.activo()) {  // primero se ve que va a pensar; conecta en el ciclo siguiente
+    if (!noche) {
+      boca.mensaje("Conectando alertas...", BOCA_BLANCO, 8000);
+      if (!ojos.ocupado()) ojos.expresionTemporal(PENSANDO, 700);  // al terminar la pausa, vuelve sola
+    }
+    mqttPreparando.empezar(millis(), 600);
+    return;
+  }
+  if (!mqttPreparando.vencio(millis())) return;
   mqttConectar();
 }
 
