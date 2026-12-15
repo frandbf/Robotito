@@ -387,7 +387,7 @@ bool emparejarBloqueado(WiFiClient &c) {
 void pedirPin(WiFiClient &c) {
   if (emparejarBloqueado(c)) return;
   if (otroPin.corre(millis())) {  // un código nuevo como máximo cada minuto
-    if (pinActual[0]) {             // el de hace un rato sigue en pantalla
+    if (codigoPar.hay()) {          // el de hace un rato sigue en pantalla
       cabeceras(c, 200, "application/json");
       c.print(F("{\"ok\":true}"));
       return;
@@ -398,41 +398,39 @@ void pedirPin(WiFiClient &c) {
     return;
   }
   otroPin.empezar(millis(), 60000UL);
-  unsigned long r = Identidad::azar() % 1000000UL;
-  snprintf(pinActual, sizeof(pinActual), "%03lu %03lu", r / 1000, r % 1000);
-  pinDura.empezar(millis(), 120000UL);
-  pinFallos = 0;
-  boca.mostrarCodigo(pinActual);
+  codigoPar.nuevo(Identidad::azar(), millis(), 120000UL);
+  boca.mostrarCodigo(codigoPar.texto());
   boca.mensaje("Escribe este c\xA2" "digo en la p\xA0gina", BOCA_BLANCO, 120000UL);
   Serial.print(F("Codigo para emparejar: "));
-  Serial.println(pinActual);
+  Serial.println(codigoPar.texto());
   cabeceras(c, 200, "application/json");
   c.print(F("{\"ok\":true}"));
 }
 
-void quitarPin() {
-  if (!pinActual[0]) return;
-  pinActual[0] = '\0';
+void borrarPinDeLaBoca() {
   boca.quitarEspecial();
   boca.mensaje("");
 }
 
+void quitarPin() {
+  if (!codigoPar.hay()) return;
+  codigoPar.quitar();
+  borrarPinDeLaBoca();
+}
+
 void revisarPin() {
-  if (pinActual[0] && !pinDura.corre(millis())) quitarPin();
+  if (codigoPar.vencio(millis())) borrarPinDeLaBoca();
 }
 
 void verificarPin(WiFiClient &c, const char *q) {
   if (emparejarBloqueado(c)) return;
-  if (!pinActual[0]) { error(c, 400, "Pide un codigo nuevo"); return; }
-  char v[16], dig[8];
+  if (!codigoPar.hay()) { error(c, 400, "Pide un codigo nuevo"); return; }
+  char v[16];
   param(q, "pin", v, sizeof(v));
-  size_t n = 0;
-  for (char *s = v; *s && n < 6; s++) if (isdigit(*s)) dig[n++] = *s;
-  dig[n] = '\0';
-  char esperado[7] = {pinActual[0], pinActual[1], pinActual[2], pinActual[4], pinActual[5], pinActual[6], '\0'};
-  if (strcmp(dig, esperado) != 0) {
-    if (++pinFallos >= 5) quitarPin();  // demasiados intentos: hay que pedir otro
-    if (pinFallos == 3) ojos.expresionTemporal(ENOJADO, 2500);  // ¿quién está probando códigos?
+  CodigoEnPantalla::Resultado r = codigoPar.probar(v);
+  if (r != CodigoEnPantalla::BIEN) {
+    if (r == CodigoEnPantalla::AGOTADO) borrarPinDeLaBoca();  // demasiados intentos: hay que pedir otro
+    if (codigoPar.fallos() == 3) ojos.expresionTemporal(ENOJADO, 2500);  // ¿quién está probando códigos?
     if (++fallosEmparejar >= 10) {
       quitarPin();
       emparejarBloqueo.empezar(millis(), minutosBloqueo * 60000UL);
@@ -443,12 +441,12 @@ void verificarPin(WiFiClient &c, const char *q) {
       emparejarBloqueado(c);  // responde 429 con los minutos que faltan
       return;
     }
-    error(c, 403, pinActual[0] ? "Codigo incorrecto" : "Demasiados intentos: pide un codigo nuevo");
+    error(c, 403, codigoPar.hay() ? "Codigo incorrecto" : "Demasiados intentos: pide un codigo nuevo");
     return;
   }
   fallosEmparejar = 0;
   minutosBloqueo = 15;
-  quitarPin();
+  borrarPinDeLaBoca();
   boca.mensaje("\xAD" "Emparejado!", rgb565(90, 255, 160), 4000);
   ojos.expresionTemporal(FELIZ, 2000);
   cabeceras(c, 200, "application/json");

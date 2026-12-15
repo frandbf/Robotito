@@ -44,6 +44,7 @@
 #include "Alerta.h"
 #include "Logica.h"
 #include "Plazo.h"
+#include "CodigoEnPantalla.h"
 #include "Ojos.h"
 #include "pagina_web.h"
 #include "pagina_config.h"
@@ -149,10 +150,8 @@ int numRedes = 0;
 uint32_t horaEpoch = 0, horaMillis = 0, ultimaHora = 0;
 
 // ---- Web (Web.ino) ----
-char pinActual[8] = "";             // código de emparejamiento en pantalla ("" = ninguno)
+CodigoEnPantalla codigoPar;         // código de emparejamiento en pantalla
 Plazo otroPin;                      // un código nuevo como máximo cada minuto
-Plazo pinDura;
-uint8_t pinFallos = 0;
 // Contra quien prueba códigos: los fallos se cuentan aunque pida códigos nuevos. A los 10,
 // emparejar queda bloqueado 15 min; cada bloqueo siguiente dura el doble (hasta 4 h).
 uint8_t fallosEmparejar = 0;
