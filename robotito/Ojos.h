@@ -132,6 +132,22 @@ static const char* const NOMBRES_AVISO[NUM_AVISOS] = {
 
 inline bool esAlerta(Aviso a) { return a >= AVISO_INFO && a <= AVISO_ERROR; }
 
+// Lo que hay ahora en Robotito, de lo que menos manda a lo que más (S2). Algo nuevo entra solo
+// si no hay nada de su nivel o más arriba: una reacción espera a cualquier aviso; un chiste,
+// solo a otro chiste, a una alerta o a un QR; una reacción pendiente, hasta a la boca hablando.
+enum Ocupa : int8_t {
+  OCUPA_NADA = -1, OCUPA_HABLANDO, OCUPA_ANIMACION, OCUPA_AVISO, OCUPA_CHISTE, OCUPA_ALERTA, OCUPA_ESPECIAL
+};
+inline Ocupa queOcupa(bool hablando, bool animacion, Aviso aviso, bool especial) {
+  if (especial) return OCUPA_ESPECIAL;   // un QR, un código o una alerta en la boca
+  if (esAlerta(aviso)) return OCUPA_ALERTA;
+  if (aviso == AVISO_CHISTE) return OCUPA_CHISTE;
+  if (aviso != AVISO_NINGUNO) return OCUPA_AVISO;
+  if (animacion) return OCUPA_ANIMACION;   // una secuencia o una expresión temporal
+  if (hablando) return OCUPA_HABLANDO;
+  return OCUPA_NADA;
+}
+
 // -----------------------------------------------------------------------------
 
 struct FormaOjo {

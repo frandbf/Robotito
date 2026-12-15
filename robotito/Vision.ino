@@ -73,7 +73,7 @@ void vencerVision() {
 // intenta de nuevo más tarde o lo deja pasar.
 void atenderReaccion(WiFiClient &c, const char *q) {
   bool forzar = paramNum(q, "f", 0) == 1;
-  if (!forzar && (ojos.aviso() != AVISO_NINGUNO || boca.hayEspecial() || noche)) {
+  if (!forzar && (noche || ocupadoDesde(OCUPA_AVISO))) {
     error(c, 409, noche ? "Es de noche" : "Ocupado");
     return;
   }

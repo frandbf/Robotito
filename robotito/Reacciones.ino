@@ -176,8 +176,7 @@ uint8_t barrasUltimaLectura() {   // mientras junta el primer medio minuto: seg�
 void atenderReaccionPendiente() {
   if (reacPendiente == R_NINGUNA) return;
   if (millis() - reacPendienteDesde > MS_PENDIENTE) { reacPendiente = R_NINGUNA; return; }
-  if (noche || ojos.expresion() == DURMIENDO || ojos.ocupado() || ojos.aviso() != AVISO_NINGUNO ||
-      boca.hayEspecial() || boca.hablando() || modoRed == RED_CONFIG) return;
+  if (noche || ojos.expresion() == DURMIENDO || ocupadoDesde(OCUPA_HABLANDO) || modoRed == RED_CONFIG) return;
   // Con la cámara activa, espera a que estés frente a él
   if (visionActiva() && !caraReciente(5UL * 60 * 1000) && reacPendiente != R_SIN_WIFI) return;
   mostrarReaccion(reacPendiente);

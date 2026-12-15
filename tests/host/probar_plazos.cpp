@@ -587,3 +587,31 @@ PRUEBA(boca_muestra_el_titulo_del_codigo_que_se_le_pide) {
   VERDAD(huellaCodigo("Codigo para confirmar:") != huellaCodigo("Codigo para emparejar:"));
   VERDAD(huellaCodigo("Codigo:") != huellaCodigo("Codigo para emparejar:"));
 }
+
+// ---- S2: una sola regla de "está ocupado" -------------------------------------------------
+// Las cuatro reglas que había en main, escritas tal cual, contra queOcupa en todas las
+// combinaciones (boca hablando, ojos animados, cada aviso, algo especial en la boca).
+static int distintasDeMain() {
+  int malas = 0;
+  for (int h = 0; h < 2; h++) for (int an = 0; an < 2; an++) for (int es = 0; es < 2; es++)
+    for (int a = 0; a < NUM_AVISOS; a++) {
+      Aviso av = (Aviso)a;
+      Ocupa o = queOcupa(h, an, av, es);
+      bool reaccion = av != AVISO_NINGUNO || es;                                   // Vision.ino
+      bool chiste = es || esAlerta(av) || av == AVISO_CHISTE;                       // Web.ino
+      bool pendiente = an || av != AVISO_NINGUNO || es || h;                        // Reacciones.ino
+      bool aburrido = an || av != AVISO_NINGUNO || es;                              // robotito.ino
+      malas += (o >= OCUPA_AVISO) != reaccion;
+      malas += (o >= OCUPA_CHISTE) != chiste;
+      malas += (o >= OCUPA_HABLANDO) != pendiente;
+      malas += (o >= OCUPA_ANIMACION) != aburrido;
+    }
+  return malas;
+}
+PRUEBA(ocupado_las_cuatro_reglas_de_main_en_una) { IGUAL(distintasDeMain(), 0); }
+PRUEBA(ocupado_nada_si_no_hay_nada) { IGUAL((int)queOcupa(false, false, AVISO_NINGUNO, false), (int)OCUPA_NADA); }
+PRUEBA(ocupado_un_chiste_entra_sobre_un_aviso_pero_no_sobre_una_alerta) {
+  VERDAD(queOcupa(false, false, AVISO_EMAIL, false) < OCUPA_CHISTE);
+  VERDAD(queOcupa(false, false, AVISO_ERROR, false) >= OCUPA_CHISTE);
+  VERDAD(queOcupa(false, false, AVISO_INFO, false) >= OCUPA_CHISTE);
+}
