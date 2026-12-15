@@ -8,7 +8,8 @@ enum { WL_NO_MODULE = 255, WL_IDLE_STATUS = 0, WL_CONNECTED = 3 };
 namespace falso {
 struct Archivo { char nombre[32]; uint8_t datos[2048]; uint32_t largo; bool usado; };
 inline Archivo *archivos() { static Archivo a[8]; return a; }
-inline void borrarArchivos() { for (int i = 0; i < 8; i++) archivos()[i].usado = false; }
+inline bool escrituraFalla = false;  // el módulo no guarda nada (como sin espacio)
+inline void borrarArchivos() { for (int i = 0; i < 8; i++) archivos()[i].usado = false; escrituraFalla = false; }
 inline Archivo *buscar(const char *n) {
   for (int i = 0; i < 8; i++) if (archivos()[i].usado && strcmp(archivos()[i].nombre, n) == 0) return &archivos()[i];
   return nullptr;
@@ -34,6 +35,7 @@ struct WiFiStorageFalso {
   }
   static bool remove(const char *n) { if (falso::Archivo *a = falso::buscar(n)) a->usado = false; return true; }
   static bool write(const char *n, uint32_t pos, uint8_t *d, uint32_t k) {
+    if (falso::escrituraFalla) return false;
     falso::Archivo *a = falso::crear(n);
     if (!a || pos + k > sizeof(a->datos)) return false;
     memcpy(a->datos + pos, d, k);

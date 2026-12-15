@@ -148,8 +148,10 @@ public:
     return leer(ARCHIVO, a) || leer(TEMPORAL, a);  // el temporal, si se cortó al reemplazar
   }
 
-  void guardar(const Ajustes &a) {
-    if (!_ok) return;
+  // Devuelve si quedó guardado. Si no, el módulo conserva los ajustes anteriores y los nuevos
+  // solo viven en la RAM hasta reiniciar (#7).
+  bool guardar(const Ajustes &a) {
+    if (!_ok) return false;
     uint8_t buf[TOTAL];
     memset(buf, 0, sizeof(buf));
     uint32_t largo = FIN_AJUSTES, crc = crc32(0, (const uint8_t *)&a, FIN_AJUSTES);
@@ -159,11 +161,12 @@ public:
     memcpy(buf + 12, &a, sizeof(Ajustes));
     EscritorNina e(TEMPORAL);
     e.agregar(buf, TOTAL);
-    if (!e.terminar()) return;
+    if (!e.terminar()) return false;
     Ajustes prueba;
-    if (!leer(TEMPORAL, prueba)) return;  // no quedó bien: se conserva el anterior
+    if (!leer(TEMPORAL, prueba)) return false;  // no quedó bien: se conserva el anterior
     WiFiStorage.remove(ARCHIVO);
-    WiFiStorage.rename(TEMPORAL, ARCHIVO);
+    WiFiStorage.rename(TEMPORAL, ARCHIVO);  // si no se renombra, cargar() lee el temporal
+    return true;
   }
 
   void borrarTodo() {
