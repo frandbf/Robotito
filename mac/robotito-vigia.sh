@@ -10,18 +10,16 @@
 # La primera vez macOS pide permiso: Ajustes del Sistema → Privacidad y seguridad →
 # Accesibilidad → activa la app desde donde lo ejecutas (Terminal).
 
-# Usa el Robotito y la llave guardados al emparejar (python3 robotito-notificaciones.py emparejar)
-CONFIG="$HOME/Library/Application Support/Robotito/config.json"
-leer_config() { /usr/bin/python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('$1',''))" "$CONFIG" 2>/dev/null; }
-LLAVE="$(leer_config token)"
-ROBOTITO="${ROBOTITO:-$(leer_config host)}"
-ROBOTITO="${ROBOTITO:-robotito.local}"   # o la IP, ej: ROBOTITO=192.168.1.50 bash robotito-vigia.sh
-if [ -z "$LLAVE" ]; then
+# Habla con Robotito con el cliente de robotito-notificaciones.py (en esta misma carpeta), con
+# el Robotito y la llave guardados al emparejar. ROBOTITO=192.168.1.50 bash robotito-vigia.sh
+# fija otro, como en robotito-notificaciones.py.
+CLIENTE="$(cd "$(dirname "$0")" && pwd)/robotito-notificaciones.py"
+cliente() { /usr/bin/python3 -c "import runpy,sys;m=runpy.run_path(sys.argv[1]);$1" "$CLIENTE" "${@:2}"; }
+if [ -z "$(cliente 'print(m["LLAVE"])')" ]; then
   echo "Este Mac aún no está emparejado. Ejecuta: python3 robotito-notificaciones.py emparejar"
   exit 1
 fi
 CADA=4                                    # segundos entre revisiones
-DURACION=12000                            # ms que el aviso queda en pantalla
 
 # Nombre de la app en el Dock | tipo de aviso (email, slack, mensaje)
 APPS="Mail|email
@@ -33,13 +31,7 @@ Mensajes|mensaje
 Messages|mensaje
 Telegram|mensaje"
 
-avisar() {  # $1 = tipo, $2 = texto
-  if curl -sf -m 4 -o /dev/null -H "X-Robotito-Token: $LLAVE" -G --data-urlencode "t=$2" --data "ms=$DURACION" "http://$ROBOTITO/n/$1"; then
-    echo "$(date +%H:%M:%S)  → $1: $2"
-  else
-    echo "$(date +%H:%M:%S)  ✗ No pude hablar con Robotito en $ROBOTITO"
-  fi
-}
+avisar() { cliente 'm["avisar"](sys.argv[2], sys.argv[3])' "$1" "$2"; }  # $1 = tipo, $2 = texto
 
 # Devuelve líneas "App|insignia" de las apps del Dock que tienen número
 leer_insignias() {
@@ -73,7 +65,7 @@ if ! leer_insignias >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Vigilando el Dock (cada ${CADA}s). Robotito: $ROBOTITO. Ctrl+C para salir."
+echo "Vigilando el Dock (cada ${CADA}s). Ctrl+C para salir."
 antes=""      # "App|número" de la revisión anterior
 primera=1
 while true; do
