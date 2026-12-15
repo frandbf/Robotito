@@ -1,0 +1,30 @@
+// Un plazo medido con millis(): "hasta cuándo dura algo" o "cuándo toca lo próximo".
+//
+// Guarda desde cuándo corre y cuánto dura, y compara con una resta sin signo. Así sigue bien
+// cuando millis() pasa 2^31 (24,8 días encendido) y cuando da la vuelta (49,7 días), cosa que
+// no hacen "hasta = millis() + ms" con una comparación con signo (fallan si hasta queda en 0)
+// ni "millis() > hasta" (falla cuando la suma da la vuelta). Ver #3.
+//
+// Un plazo nuevo o apagado no corre: para un "próximo", eso quiere decir que ya toca.
+// Límite: si nadie mira un plazo en 49,7 días, puede volver a correr durante `ms` una vez.
+#pragma once
+#include <stdint.h>
+
+class Plazo {
+ public:
+  void empezar(uint32_t ahora, uint32_t ms) { _desde = ahora; _ms = ms; _activo = true; }
+  void apagar() { _activo = false; }
+  bool activo() const { return _activo; }
+  // Verdadero mientras no se cumple.
+  bool corre(uint32_t ahora) const { return _activo && ahora - _desde < _ms; }
+  // Verdadero una sola vez: en la primera consulta después de cumplirse (y lo apaga).
+  bool vencio(uint32_t ahora) {
+    if (!_activo || ahora - _desde < _ms) return false;
+    _activo = false;
+    return true;
+  }
+
+ private:
+  uint32_t _desde = 0, _ms = 0;
+  bool _activo = false;
+};

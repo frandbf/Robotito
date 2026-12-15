@@ -43,6 +43,7 @@
 #include "Peticion.h"
 #include "Alerta.h"
 #include "Logica.h"
+#include "Plazo.h"
 #include "Ojos.h"
 #include "pagina_web.h"
 #include "pagina_config.h"
@@ -117,7 +118,7 @@ bool visionLista = false;
 uint32_t visionUltimo = 0;      // último paquete válido (0 = nunca)
 uint32_t visionCara = 0;        // última vez que vio una cara (0 = nunca)
 uint32_t visionCaraDesde = 0;   // desde cuándo la ve sin interrupción
-uint32_t visionPausaHasta = 0;  // /reaccion?pausa=: no sigue la cara hasta entonces
+Plazo visionPausa;              // /reaccion?pausa=: no sigue la cara mientras corre
 bool visionOscuro = false;      // la pieza está a oscuras
 uint32_t paquetesVision = 0;
 uint32_t ultimoSegundo = 0;
@@ -131,7 +132,7 @@ char claveAP[11] = "";             // clave del WiFi propio (se guarda en los aj
 uint8_t intentosRed = 0;            // intentos fallidos seguidos
 bool yaConecto = false;             // se conectó al menos una vez desde que encendió
 uint32_t inicioIntento = 0, sinRedDesde = 0, configHasta = 0, ultimaRevisionRed = 0;
-uint32_t qrUrlHasta = 0;
+Plazo qrUrl;                    // cuánto se muestra el QR con la dirección
 WiFiServer servidor(80);
 WiFiUDP udpMdns;
 MDNS mdns(udpMdns);
@@ -154,7 +155,7 @@ uint8_t pinFallos = 0;
 // emparejar queda bloqueado 15 min; cada bloqueo siguiente dura el doble (hasta 4 h).
 uint8_t fallosEmparejar = 0;
 uint32_t emparejarBloqueadoHasta = 0, minutosBloqueo = 15;
-uint32_t reiniciarEn = 0;           // reinicio programado (tras guardar el WiFi o actualizar)
+Plazo reinicio;                    // reinicio programado (tras guardar el WiFi o actualizar)
 MotivoReinicio motivoReinicio = M_PEDIDO;  // por qué (queda en el historial)
 
 // ---- Buses de los ojos: arranque, revisión y reparación ----------------------
@@ -738,7 +739,7 @@ void cadaSegundo() {
   revisarAburrido();
   actualizarLineaEstado();
   revisarPin();
-  if (qrUrlHasta && millis() > qrUrlHasta) { qrUrlHasta = 0; boca.quitarEspecial(); boca.mensaje(""); }
+  if (qrUrl.vencio(millis())) { boca.quitarEspecial(); boca.mensaje(""); }
   // Mientras se muestra un QR, los ojos lo miran
   if (boca.hayEspecial() && ojos.aviso() == AVISO_NINGUNO) ojos.mirar(0.0f, 1.0f, 1500);
 }
@@ -761,5 +762,5 @@ void loop() {
   diagPaso(P_WIFI);       revisarRed();
   diagPaso(P_MQTT);       revisarMqtt();
   diagPaso(P_SEGUNDO);    cadaSegundo();
-  if (reiniciarEn && millis() > reiniciarEn) diag.reiniciar(motivoReinicio);
+  if (reinicio.vencio(millis())) diag.reiniciar(motivoReinicio);
 }

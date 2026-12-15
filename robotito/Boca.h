@@ -296,8 +296,8 @@ public:
   }
 
   // Durante 'ms' la boca habla (si el sonido está apagado, el .ino simula la voz)
-  void hablar(uint32_t ms) { _hablaHasta = millis() + ms; }
-  bool hablando() const { return (int32_t)(millis() - _hablaHasta) < 0; }
+  void hablar(uint32_t ms) { _habla.empezar(millis(), ms); }
+  bool hablando() const { return _habla.corre(millis()); }
 
   // Línea pequeña de arriba (p. ej. "robotito.local  192.168.1.50"). Con un problema, en naranjo.
   void setEstado(const char *txt, uint16_t color = BOCA_GRIS) {
@@ -415,7 +415,8 @@ private:
   uint16_t _celdas[FILAS][COLS];
   FormaBoca _f;
   Expresion _expr = ESPERANDO;
-  uint32_t _inicioExpr = 0, _ultimoFrame = 0, _hablaHasta = 0;
+  uint32_t _inicioExpr = 0, _ultimoFrame = 0;
+  Plazo _habla;
   float _boqueo = 0, _fase = 0;
 
   char _msg[53] = "";

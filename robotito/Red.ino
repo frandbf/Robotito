@@ -63,7 +63,7 @@ void alConectar() {
     aj.recienConfigurado = false;
     almacen.guardar(aj);
     boca.mostrarQR(url);
-    qrUrlHasta = millis() + 120000UL;
+    qrUrl.empezar(millis(), 120000UL);
     snprintf(m, sizeof(m), "Listo! Escanea o abre %s.local", nombreRed);
     boca.mensaje(m, rgb565(90, 255, 160), 120000UL);
     ojos.expresionTemporal(FELIZ, 3000);

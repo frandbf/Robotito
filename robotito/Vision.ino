@@ -50,7 +50,7 @@ void revisarVision() {
         ojos.iniciarSecuencia("despertar", 1);
       // Con un aviso o un QR los ojos miran la pantalla de la boca; dormido no mira nada
       if (ojos.aviso() == AVISO_NINGUNO && !boca.hayEspecial() && ojos.expresion() != DURMIENDO &&
-          (int32_t)(millis() - visionPausaHasta) >= 0)
+          !visionPausa.corre(millis()))
         ojos.mirar((int8_t)b[37] / 100.0f, (int8_t)b[38] / 100.0f, 500);
     }
   }
@@ -87,7 +87,7 @@ void atenderReaccion(WiFiClient &c, const char *q) {
   ultimaOrden = millis();
   if (e != NUM_EXPRESIONES) ojos.expresionTemporal(e, ms);
   long pausa = constrain(paramNum(q, "pausa", 0), 0L, 20000L);
-  if (pausa > 0) visionPausaHasta = millis() + pausa;
+  if (pausa > 0) visionPausa.empezar(millis(), pausa);
   if (param(q, "mx", mx, sizeof(mx)) && mx[0]) {
     param(q, "my", my, sizeof(my));
     ojos.mirar(aNumero(mx), aNumero(my), constrain(paramNum(q, "mms", 2000), 300L, 20000L));
