@@ -436,6 +436,37 @@ def avisar(tipo, texto, app="", icono=None):
         print(hora(), "✗ No pude hablar con Robotito:", e)
 
 
+class Mensajero:
+    """Manda los avisos a Robotito desde otro hilo: con Robotito colgado cada aviso esperaba
+    8 s, y sacar un ícono nuevo hasta 15 s, con el ciclo detenido (V3). Si llegan varios
+    mientras manda uno, queda el último, como en el ciclo."""
+
+    def __init__(self):
+        self._pendiente = None
+        self._hay = threading.Condition()
+        self._hilo = None   # se crea con el primer aviso: quien solo importa el cliente no lo paga
+
+    def avisar(self, tipo, texto, app, bundle_icono):
+        with self._hay:
+            if not self._hilo:
+                self._hilo = threading.Thread(target=self._correr, daemon=True)
+                self._hilo.start()
+            self._pendiente = (tipo, texto, app, bundle_icono)
+            self._hay.notify()
+
+    def _correr(self):
+        while True:
+            with self._hay:
+                while self._pendiente is None:
+                    self._hay.wait()
+                tipo, texto, app, bundle_icono = self._pendiente
+                self._pendiente = None
+            avisar(tipo, texto, app, icono_app(bundle_icono) if bundle_icono else None)
+
+
+mensajero = Mensajero()
+
+
 def zona_minutos():
     off = datetime.datetime.now().astimezone().utcoffset()
     return int(off.total_seconds() // 60)
@@ -1065,8 +1096,7 @@ def main():
         if nuevo and en_silencio():
             print(hora(), "(silencio nocturno) se omite:", nuevo[0])
         elif nuevo:  # si llegaron varias juntas, se muestra solo la última
-            tipo, texto, app, bundle_icono = nuevo
-            avisar(tipo, texto, app, icono_app(bundle_icono) if bundle_icono else None)
+            mensajero.avisar(*nuevo)
 
 
 if __name__ == "__main__":
