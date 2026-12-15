@@ -6,18 +6,18 @@
     python3 robotito-claude.py listo        Claude terminó de responder (Stop)
 
 pensando → cara «pensando» · trabajando → «concentrado» · listo → «feliz» un momento.
-Cada cara dura un rato y vuelve sola, por si Claude se corta sin avisar. Usa la llave y la
-dirección que guardó robotito-notificaciones.py al emparejar. Nunca demora a Claude: si
+Cada cara dura un rato y vuelve sola, por si Claude se corta sin avisar. Habla con Robotito
+con el mismo cliente de robotito-notificaciones.py (debe estar en la misma carpeta), con la
+llave y la dirección que guardó al emparejar. Nunca demora a Claude: si
 Robotito no responde en 2 s (o es de noche, u ocupado con un aviso), no pasa nada.
 """
 import json
 import os
+import runpy
 import sys
 import time
-import urllib.request
 
 CARPETA = os.path.expanduser("~/Library/Application Support/Robotito")
-CONFIG = os.path.join(CARPETA, "config.json")
 ESTADO = os.path.join(CARPETA, "claude-estado.json")
 
 #            expresión     dura (ms)  no repetir antes de (s)
@@ -33,10 +33,8 @@ def main():
     if evento not in CARAS:
         sys.exit("uso: robotito-claude.py pensando|trabajando|listo")
     expresion, ms, cada = CARAS[evento]
-    try:
-        with open(CONFIG) as f:
-            cfg = json.load(f)
-    except (OSError, ValueError):
+    robotito = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "robotito-notificaciones.py"))
+    if not robotito["LLAVE"]:
         return  # sin emparejar
     try:
         with open(ESTADO) as f:
@@ -51,16 +49,10 @@ def main():
             json.dump({"evento": evento, "t": ahora}, f)
     except OSError:
         pass
-    for host in dict.fromkeys(h for h in (cfg.get("ip"), cfg.get("host")) if h):
-        req = urllib.request.Request(f"http://{host}/reaccion?e={expresion}&ms={ms}")
-        req.add_header("X-Robotito-Token", cfg.get("token", ""))
-        try:
-            urllib.request.urlopen(req, timeout=2).read()
-            return
-        except urllib.error.HTTPError:
-            return  # respondió (409 ocupado / de noche): listo
-        except Exception:
-            continue
+    try:
+        robotito["pedir"](f"/reaccion?e={expresion}&ms={ms}", timeout=2)
+    except Exception:
+        pass  # no responde, ocupado (409) o de noche: Claude sigue sin esperar
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import socket
 import stat
 import subprocess
 import threading
+import time
 
 import pytest
 
@@ -22,7 +23,7 @@ class Servidor:
     """Un aparato en 127.0.0.1:puerto. robotito=True responde como Robotito; si no, como una
     impresora (404 a todo). Anota las llaves que le mandan."""
 
-    def __init__(self, puerto, robotito):
+    def __init__(self, puerto, robotito, demora=0):
         self.llaves = []
         self.rutas = []
         servidor = self
@@ -38,6 +39,7 @@ class Servidor:
                 elif self.headers.get("X-Robotito-Token") != LLAVE:
                     self.responder(401, b'{"error":"emparejar"}')
                 else:
+                    time.sleep(demora)
                     self.responder(200, b'{"ok":true}')
 
             do_POST = do_GET
@@ -64,8 +66,8 @@ class Servidor:
 def aparatos():
     encendidos = []
 
-    def encender(puerto, robotito=True):
-        s = Servidor(puerto, robotito)
+    def encender(puerto, robotito=True, demora=0):
+        s = Servidor(puerto, robotito, demora)
         encendidos.append(s)
         return s
 
@@ -175,3 +177,43 @@ def test_con_ip_guardada_prueba_la_ip_antes_que_el_nombre(cargar, aparatos):
     m.pedir("/estado")
     assert "/estado" in por_ip.rutas
     assert por_nombre.rutas == []
+
+
+# ---- robotito-claude.py (hooks de Claude Code) ----------------------------------------------
+
+def correr_hook_de_claude(tmp_path, monkeypatch, config, evento="listo"):
+    import importlib.util
+    import sys
+    monkeypatch.setenv("HOME", str(tmp_path))
+    ruta = tmp_path / "Library" / "Application Support" / "Robotito" / "config.json"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(json.dumps(config))
+    spec = importlib.util.spec_from_file_location("robotito_claude", os.path.join(MAC, "robotito-claude.py"))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    monkeypatch.setattr(sys, "argv", ["robotito-claude.py", evento])
+    modulo.main()
+
+
+def test_el_hook_de_claude_encuentra_a_robotito_si_la_ip_vieja_es_otro_aparato(tmp_path, monkeypatch, aparatos):
+    a, b = puerto_libre(), puerto_libre()
+    impresora = aparatos(a, robotito=False)
+    robot = aparatos(b)
+    correr_hook_de_claude(tmp_path, monkeypatch, {"host": f"localhost:{b}", "ip": f"127.0.0.1:{a}", "token": LLAVE})
+    assert LLAVE not in impresora.llaves
+    assert LLAVE in robot.llaves
+
+
+def test_el_hook_de_claude_sin_emparejar_no_molesta_a_robotito(tmp_path, monkeypatch, aparatos):
+    a = puerto_libre()
+    robot = aparatos(a)
+    correr_hook_de_claude(tmp_path, monkeypatch, {"host": f"127.0.0.1:{a}"})
+    assert robot.llaves == []
+
+
+def test_el_hook_de_claude_no_espera_mas_de_2_s(tmp_path, monkeypatch, aparatos):
+    a = puerto_libre()
+    aparatos(a, demora=2.6)  # Robotito ocupado: tarda en responder
+    inicio = time.monotonic()
+    correr_hook_de_claude(tmp_path, monkeypatch, {"host": f"localhost:{a}", "token": LLAVE})
+    assert time.monotonic() - inicio < 2.5

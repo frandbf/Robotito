@@ -567,7 +567,8 @@ tiempo estuvo el WiFi en cada calidad y si los cuelgues coinciden con señal mal
 
 El modo automático solo elige expresiones tranquilas (nada de ko, llorando o furioso sin motivo).
 Para que `robotito-claude.py` funcione si cambias el script: cópialo de nuevo a
-`~/Library/Application Support/Robotito/`.
+`~/Library/Application Support/Robotito/`. Usa el cliente de `robotito-notificaciones.py`, que
+`instalar-inicio.sh` deja en esa misma carpeta.
 
 ## 4. Cómo funciona
 
