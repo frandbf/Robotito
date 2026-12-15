@@ -10,12 +10,14 @@
 #
 # macOS exige "Acceso total al disco" para leer las notificaciones: se le da SOLO a
 # esa mini app (Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco).
+#
+# ROBOTITO=nombre-o-ip bash instalar-inicio.sh fija a qué Robotito habla; sin eso usa el que
+# guardó el emparejamiento (config.json), que sigue funcionando si le cambia la IP.
 
 ETIQUETA="cl.robotito.notificaciones"
 DESTINO="$HOME/Library/Application Support/Robotito"
 PLIST="$HOME/Library/LaunchAgents/$ETIQUETA.plist"
 LOG="$HOME/Library/Logs/robotito-notificaciones.log"
-ROBOTITO="${ROBOTITO:-robotito.local}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 
 launchctl bootout "gui/$(id -u)/$ETIQUETA" 2>/dev/null
@@ -33,7 +35,7 @@ cp "$AQUI/robotito-notificaciones.py" "$DESTINO/"
 APP="$DESTINO/Robotito Avisos.app"
 NUEVA=0
 if [ ! -d "$APP" ]; then   # se crea una sola vez: si se rehace, macOS pide el permiso de nuevo
-  osacompile -o "$APP" -e "do shell script \"ROBOTITO=$ROBOTITO /usr/bin/python3 -u '$DESTINO/robotito-notificaciones.py' >> '$LOG' 2>&1\""
+  osacompile -o "$APP" -e "do shell script \"${ROBOTITO:+ROBOTITO=$ROBOTITO }/usr/bin/python3 -u '$DESTINO/robotito-notificaciones.py' >> '$LOG' 2>&1\""
   plutil -insert LSUIElement -bool true "$APP/Contents/Info.plist"   # sin ícono en el Dock
   codesign --force --deep -s - "$APP" 2>/dev/null
   NUEVA=1
