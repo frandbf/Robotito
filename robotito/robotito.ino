@@ -183,12 +183,12 @@ bool prepararBus(BusOjo &b) {
 }
 
 bool pantallaResponde(BusOjo &b) {
-  vigiaRescato = false;
-  vigilarI2C(b.hw);
-  b.bus.beginTransmission(b.dir);
-  bool ok = b.bus.endTransmission() == 0;
-  finVigilarI2C();
-  return ok && !vigiaRescato;
+  bool ok = false;
+  bool rescato = conVigia(b.hw, [&] {
+    b.bus.beginTransmission(b.dir);
+    ok = b.bus.endTransmission() == 0;
+  });
+  return ok && !rescato;
 }
 
 void repararBus(BusOjo &b) {
@@ -197,9 +197,7 @@ void repararBus(BusOjo &b) {
   bool antes = b.ok;
   b.ok = prepararBus(b) && pantallaResponde(b);
   if (b.ok) {
-    vigilarI2C(b.hw);
-    b.pantalla.begin(SSD1306_SWITCHCAPVCC, b.dir, true, false);  // reenvía la configuración
-    finVigilarI2C();
+    conVigia(b.hw, [&] { b.pantalla.begin(SSD1306_SWITCHCAPVCC, b.dir, true, false); });  // reenvía la configuración
     b.contraste = -1;
   }
   if (antes || b.ok) b.reparaciones++;
@@ -237,11 +235,7 @@ void revisarBus(BusOjo &b) {
 
 void enviarOjo(BusOjo &b) {
   if (!b.ok) return;
-  vigiaRescato = false;
-  vigilarI2C(b.hw);
-  b.pantalla.display();
-  finVigilarI2C();
-  if (vigiaRescato) b.fallos = 2;  // se repara en la próxima revisión
+  if (conVigia(b.hw, [&] { b.pantalla.display(); })) b.fallos = 2;  // se repara en la próxima revisión
 }
 
 void enviarOjos() {
@@ -256,10 +250,10 @@ void aplicarContraste(BusOjo &b) {
   bool bajo = noche || visionOscuro;  // de noche o con la pieza a oscuras
   int16_t v = ojos.expresion() == DURMIENDO ? CONTRASTE_DURMIENDO : (bajo ? CONTRASTE_NOCHE : CONTRASTE_NORMAL);
   if (v == b.contraste) return;
-  vigilarI2C(b.hw);
-  b.pantalla.ssd1306_command(SSD1306_SETCONTRAST);
-  b.pantalla.ssd1306_command((uint8_t)v);
-  finVigilarI2C();
+  conVigia(b.hw, [&] {
+    b.pantalla.ssd1306_command(SSD1306_SETCONTRAST);
+    b.pantalla.ssd1306_command((uint8_t)v);
+  });
   b.contraste = v;
 }
 
@@ -637,11 +631,7 @@ void sonarCambios() {
 // Sacudir, inclinar, quedarse quieto o despertar al moverlo
 void reaccionarMovimiento() {
   if (!imuOk || !busDer.ok) return;
-  vigiaRescato = false;
-  vigilarI2C(SERCOM4);
-  imu.actualizar();
-  finVigilarI2C();
-  if (vigiaRescato) busDer.fallos = 2;
+  if (conVigia(busDer.hw, [] { imu.actualizar(); })) busDer.fallos = 2;
 
   // Lo botan: K.O. · un golpe: se asusta · lo sacuden: se marea, y si insisten (3 veces en
   // 20 s) se enoja
@@ -690,11 +680,7 @@ void reaccionarMovimiento() {
 
 void actualizarClima() {
   if (!climaOk || !busDer.ok) return;
-  vigiaRescato = false;
-  vigilarI2C(SERCOM4);
-  clima.actualizar();
-  finVigilarI2C();
-  if (vigiaRescato) busDer.fallos = 2;
+  if (conVigia(busDer.hw, [] { clima.actualizar(); })) busDer.fallos = 2;
 }
 
 // Aburrido: despierto, la cámara te ve y no pasa nada (sin órdenes ni avisos) hace 20 min.

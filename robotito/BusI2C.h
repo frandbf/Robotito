@@ -9,7 +9,7 @@
 // Tres defensas:
 //   1) liberarBusI2C(): 9 pulsos de reloj + STOP. Una pantalla a medio byte suelta SDA.
 //   2) tiempoLimiteI2C(): si alguien sostiene SCL en bajo más de ~25 ms, el SAMD21 aborta.
-//   3) Vigía: antes de usar un bus se llama vigilarI2C(); si a los 60 ms la operación no
+//   3) Vigía: cada uso de un bus va dentro de conVigia(); si a los 60 ms la operación no
 //      terminó, la interrupción de 1 ms (SysTick) fuerza el bus a "libre" y el "while"
 //      sin salida puede continuar. Después, el .ino reinicia ese bus y su pantalla.
 //   4) WireSeguro (v2.3.4): las escrituras (pantallas, y la primera mitad de cada lectura de
@@ -72,6 +72,15 @@ inline void vigilarI2C(Sercom *s) {
   vigiaSercom = s;
 }
 inline void finVigilarI2C() { vigiaSercom = nullptr; }
+
+// Corre op() con el vigía sobre el bus s. Devuelve true si el vigía tuvo que rescatarlo.
+template <typename Op> bool conVigia(Sercom *s, Op op) {
+  vigiaRescato = false;
+  vigilarI2C(s);
+  op();
+  finVigilarI2C();
+  return vigiaRescato;
+}
 
 // El núcleo SAMD llama a esta función cada 1 ms desde la interrupción SysTick.
 extern "C" int sysTickHook(void) {
