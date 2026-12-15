@@ -2,7 +2,7 @@
 //
 // El Mac analiza el video de la ESP32-CAM y manda por UDP (puerto 4210) un paquete de 40 bytes,
 // ~15 veces por segundo si ve una cara y ~2 por segundo si no:
-//   "RBV1" + llave del emparejamiento (32) + banderas + x + y + ambiente
+//   "RBV1" + llave de visión (32, GET /vision/token; #4) + banderas + x + y + ambiente
 //   banderas: bit 0 = ve una cara · bit 1 = la pieza está oscura
 //   x, y:     dónde está la cara, de -100 a 100 (x > 0: a la derecha de Robotito visto de frente;
 //             y > 0: abajo), ya convertido a hacia dónde deben mirar los ojos
@@ -36,7 +36,7 @@ void revisarVision() {
     char llave[33];
     memcpy(llave, b + 4, 32);
     llave[32] = '\0';
-    if (!mismaLlave(llave, aj.token)) continue;
+    if (!mismaLlave(llave, aj.tokenVision)) continue;
 
     visionUltimo = millis();
     paquetesVision++;

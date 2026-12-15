@@ -968,6 +968,24 @@ def comando_chiste(solo_ver):
         guardar_historial(historial + [f"{c[0]} -> {c[1]}"])
 
 
+def llave_vision():
+    """Pide a Robotito la llave que solo sirve para la visión del Mac (#4) y la guarda en
+    config.json como token_vision: así sus paquetes UDP no llevan la llave principal."""
+    try:
+        llave = pedir("/vision/token").get("token")
+    except SinLlave:
+        sys.exit("Robotito no reconoce este Mac. Ejecuta: python3 robotito-notificaciones.py emparejar")
+    except urllib.error.HTTPError as e:
+        sys.exit(f"Robotito no dio la llave de visión ({_error_de(e)}): actualiza su programa")
+    except OSError as e:
+        sys.exit(f"No encuentro a Robotito: {e}")
+    if not isinstance(llave, str) or len(llave) != 32:
+        sys.exit("Robotito no dio la llave de visión: actualiza su programa")
+    c = leer_config()
+    c["token_vision"] = llave
+    guardar_config(c)
+
+
 def main():
     if sys.argv[1:2] == ["emparejar"]:
         emparejar(sys.argv[2] if len(sys.argv) > 2 else None)
@@ -981,6 +999,9 @@ def main():
     if not LLAVE and sys.argv[1:] != ["apps"]:
         sys.exit("Este Mac aún no está emparejado con Robotito. Ejecuta:\n"
                  "  python3 robotito-notificaciones.py emparejar")
+    if sys.argv[1:] == ["llave-vision"]:
+        llave_vision()
+        return
     if sys.argv[1:] == ["chiste"]:   # no lee notificaciones: sin Acceso total al disco igual anda (#9)
         comando_chiste(solo_ver=False)
         return

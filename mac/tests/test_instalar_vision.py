@@ -7,7 +7,7 @@ import subprocess
 MAC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def instalar(tmp_path, compila):
+def instalar(tmp_path, compila, da_llave=True):
     falsos = tmp_path / "falsos"
     falsos.mkdir(exist_ok=True)
     anotado = tmp_path / "llamadas.txt"
@@ -19,6 +19,7 @@ def instalar(tmp_path, compila):
         "launchctl": f'echo "launchctl $1" >> "{anotado}"',
         "osacompile": 'mkdir -p "$2/Contents"; touch "$2/Contents/Info.plist"',
         "plutil": "true", "codesign": "true",
+        "python3": f'echo "python3 ${{2:-}}" >> "{anotado}"; ' + ("true" if da_llave else "exit 1"),
     }
     for nombre, cuerpo in programas.items():
         p = falsos / nombre
@@ -60,3 +61,18 @@ def test_quitar_detiene_la_vision_y_borra_el_binario(tmp_path):
     assert r.returncode == 0
     assert "launchctl bootout" in (tmp_path / "llamadas.txt").read_text()
     assert not binario(tmp_path).exists()
+
+
+def test_pide_la_llave_de_vision_antes_de_compilar(tmp_path):
+    codigo, llamadas = instalar(tmp_path, compila=True)
+    assert codigo == 0
+    assert llamadas.index("python3 llave-vision") < llamadas.index("swiftc")
+
+
+def test_sin_llave_de_vision_no_toca_la_vision_que_corre(tmp_path):
+    binario(tmp_path).parent.mkdir(parents=True)
+    binario(tmp_path).write_text("binario-viejo")
+    codigo, llamadas = instalar(tmp_path, compila=True, da_llave=False)
+    assert codigo != 0
+    assert "swiftc" not in llamadas and "launchctl bootout" not in llamadas
+    assert binario(tmp_path).read_text() == "binario-viejo"
