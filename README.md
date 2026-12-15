@@ -263,7 +263,9 @@ La CI (`.github/workflows/ci.yml`) compila cada cambio y falla si el `.bin` pasa
 - las páginas web van comprimidas (ver *Páginas web* más abajo);
 - no uses `double`, `atof`, `String(float)` ni `print(float, …)`: arrastran ~10 KB de librería.
   Para decimales hay `decimal()` y `aNumero()` en `Web.ino`, y `matematica.cpp` reemplaza
-  `logf`, `expf` y `powf` por versiones en `float`. Usa `PI_F` en vez de `PI` (que es `double`). Si algo sale muy mal y no vuelve: conéctalo por USB, pulsa reset **dos veces rápido**
+  `logf`, `expf` y `powf` por versiones en `float`. Usa `PI_F` en vez de `PI` (que es `double`).
+
+Si algo sale muy mal y no vuelve: conéctalo por USB, pulsa reset **dos veces rápido**
 (el LED naranjo empieza a latir) y súbelo desde el Arduino IDE.
 
 ### API (para controlarlo desde otro programa)
@@ -462,7 +464,8 @@ Ollama, *Settings → Launch at login*.
 **ESP32-CAM-MB**, la que trae un micro-USB. Pide usuario `robotito` y una **clave propia de cada
 cámara** para todo: la página, las fotos, el video y la actualización por WiFi. La clave se inventa
 al azar la primera vez y se ve por el puerto serie al encender (115200 baudios); para fijar una
-propia, agrega `#define SECRET_CAM_CLAVE "..."` en su `arduino_secrets.h`. El LED de flash queda
+propia, agrega `#define SECRET_CAM_CLAVE "..."` en su `arduino_secrets.h`. Su página está en `http://robotito-cam.local`, una foto en `/foto` y el video en
+`http://robotito-cam.local:81/stream`. El LED de flash queda
 apagado (`BRILLO_MIRANDO 0`). `GET /estado` incluye la luz de la pieza (`luz`, de 0 a 100) y
 `GET /reg?r=0x3501` lee un registro del sensor (diagnóstico). La imagen sale girada 180°
 (`set_vflip` y `set_hmirror` en `iniciarCamara()`), porque en la carcasa la cámara va de cabeza;
@@ -488,8 +491,7 @@ El perfil `esp32cam` (en `camara/sketch.yaml`) fija el núcleo esp32 4.0.0 y el 
    `/dev/cu.usbserial-…` (macOS ya trae el driver) y la plaquita la pone sola en modo de carga:
 
    ```bash
-   arduino-cli upload -p /dev/cu.usbserial-XXX \
-     --fqbn esp32:esp32:esp32cam:PartitionScheme=min_spiffs --input-dir camara/build
+   arduino-cli upload -p /dev/cu.usbserial-XXX --profile esp32cam --input-dir camara/build camara
    ```
 
    Si no entra en modo de carga: mantén apretado **IO0** en la MB, presiona y suelta **RST**, y suelta IO0.
@@ -512,10 +514,12 @@ segundo). Cada 5 s le pasa también la luz de la pieza: con poca luz baja el bri
 y el contraste de los ojos. Mientras está activo, la línea de arriba de la boca muestra
 `[camara]`, y Robotito no se duerme mientras te ve.
 
-Necesita en `~/Library/Application Support/Robotito/config.json`, además de la llave del
-emparejamiento: `"camara": {"host": "robotito-cam.local", "ip": "192.168.1.51", "clave": "..."}`.
+Necesita en `~/Library/Application Support/Robotito/config.json` la llave de la visión
+(`token_vision`, que `instalar-vision.sh` le pide a Robotito con
+`python3 mac/robotito-notificaciones.py llave-vision`; antes hay que emparejar el Mac) y la cámara: `"camara": {"host": "robotito-cam.local", "ip": "192.168.1.51", "clave": "..."}`.
 `mac/config.example.json` trae todas las opciones con sus valores por defecto; `ip`, `token` y la
-clave de la cámara van vacíos: los completa el emparejamiento (o tú, con lo que muestra el puerto serie).
+clave de la cámara van vacíos: los completan el emparejamiento y la instalación de la visión (la clave
+de la cámara, tú, con lo que muestra su puerto serie).
 Ajustes opcionales en `"vision": {...}`: `espejo` (si los ojos miran al lado contrario),
 `invertirY`, `gananciaX`/`gananciaY`, `luzNormal`, `luzOscura` y `brilloMinimo`.
 
@@ -649,7 +653,8 @@ python3 mac/robotito-notificaciones.py salud        # últimas 24 h
 python3 mac/robotito-notificaciones.py salud 72     # últimas 72 h
 ```
 
-Muestra disponibilidad, memoria, señal WiFi, el paso más lento y el historial de reinicios guardado en Robotito. Si existe `robotito/build/robotito-<versión>.elf` (ver [Actualizar por WiFi](#actualizar-por-wifi)), traduce la dirección del cuelgue al nombre de la función: guarda el `.elf` de cada versión que subas (la carpeta `build/` no se sube a git).
+Muestra disponibilidad, el tiempo de respuesta (mediana, p90 y máximo), los cuadros por segundo de
+los ojos, memoria, señal WiFi, el paso más lento y el historial de reinicios guardado en Robotito. Si existe `robotito/build/robotito-<versión>.elf` (ver [Actualizar por WiFi](#actualizar-por-wifi)), traduce la dirección del cuelgue al nombre de la función: guarda el `.elf` de cada versión que subas (la carpeta `build/` no se sube a git).
 
 **Nota técnica (WiFiNINA 2.1.1 + firmware 1.5.0):** las *Preferences* del módulo no sobreviven a
 un reinicio, y los archivos solo se guardan bien si (largo del nombre + largo de cada bloque)
@@ -657,8 +662,10 @@ deja resto 1 al dividir por 4. `EscritorNina` (en `Ajustes.h`) respeta esa regla
 archivo nuevo en el módulo debe usarlo, con un nombre de largo 2 (mod 4), como `/fs/ajuste`.
 
 Para añadir una expresión nueva: agrégala al `enum Expresion` y a `NOMBRES_EXPRESION`, define su
-forma en `setExpresion()` y su movimiento en `comportamiento()`. Después súmala a la lista `E` en
-`web/control.html` y regenera la página (abajo).
+forma en `setExpresion()` y su movimiento en `comportamiento()`. Después dale su ícono en `ICONO` de
+`web/control.html`, súmala a la lista de expresiones del comienzo de este README y regenera la página
+(abajo): la lista de la página sale sola de `NOMBRES_EXPRESION`, y `generar.py` avisa si falta un ícono
+o si el README no calza.
 
 **Páginas web.** Se editan en `robotito/web/control.html` y `robotito/web/config.html`. Después,
 desde la carpeta `robotito/`, corre `python3 web/generar.py`: las comprime (de 28 a 10 KB) y
@@ -689,6 +696,7 @@ se mira en el Monitor Serie a 115200 baudios):
 | `herramientas/PruebaClima/` | Comprueba el sensor AHT20 + BMP280 (librerías **Adafruit AHTX0** y **Adafruit BMP280**) |
 | `herramientas/PruebaMQTT/` | Comprueba la conexión al broker MQTT con TLS y mide cuánto bloquea. Copia su `arduino_secrets.example.h` |
 | `herramientas/medir.sh` | Con Robotito encendido, mide p50 y p90 de la página, `/estado`, un aviso y el reinicio; con `--ota archivo.bin`, también la actualización por WiFi (reinicia a Robotito varias veces) |
+| `herramientas/huella-instaladores.sh` | Corre los instaladores del Mac en un `HOME` falso y anota qué archivos dejan y qué comandos llaman: si dos versiones dejan la misma huella, se comportan igual |
 | `herramientas/PuenteESP32CAM/` | Convierte el Nano en un adaptador USB-serie para cargar la cámara si no tienes la plaquita ESP32-CAM-MB |
 
 ## Seguridad
@@ -696,8 +704,8 @@ se mira en el Monitor Serie a 115200 baudios):
 - Las claves van en `arduino_secrets.h` y en `~/Library/Application Support/Robotito/config.json`,
   que nunca se suben a git. Los programas compilados (`build/`, `*.bin`, `*.elf`) llevan esas
   claves adentro: no los compartas.
-- La API de Robotito y la de la cámara van por HTTP dentro de tu red (la cámara acepta su clave en
-  la URL, `?k=`, para el video). Es razonable en la casa, pero **no las expongas a internet**.
+- La API de Robotito y la de la cámara van por HTTP dentro de tu red (el video de la cámara acepta en
+  la URL, `?k=`, una llave que cambia en cada encendido; la foto y la página piden la clave). Es razonable en la casa, pero **no las expongas a internet**.
   Para recibir alertas desde afuera usa MQTT o el túnel, que solo deja pasar `/alerta` con su propia llave.
 - **Dentro de tu WiFi, la llave viaja sin cifrar**: en la cabecera `X-Robotito-Token` y
   en cada paquete UDP de la visión. Quien conozca la clave de tu WiFi puede capturarla, y con
