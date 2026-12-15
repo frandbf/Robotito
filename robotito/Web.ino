@@ -884,8 +884,7 @@ void atenderChiste(WiFiClient &c, Peticion &p) {
   utf8ACP437(a.mensaje, pregunta, sizeof(pregunta));
   utf8ACP437(a.submensaje, remate, sizeof(remate));
   if (!pregunta[0] || !remate[0]) { error(c, 400, "Faltan pregunta y remate"); return; }
-  Aviso ahora = ojos.aviso();
-  if (noche || boca.hayEspecial() || esAlerta(ahora) || ahora == AVISO_CHISTE) {
+  if (noche || ocupadoDesde(OCUPA_CHISTE)) {
     error(c, 409, noche ? "Es de noche" : "Ocupado");
     return;
   }

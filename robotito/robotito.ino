@@ -182,6 +182,11 @@ bool prepararBus(BusOjo &b) {
   return true;
 }
 
+// ¿Hay algo de este nivel o más arriba? (la regla, en queOcupa de Ojos.h)
+bool ocupadoDesde(Ocupa n) {
+  return queOcupa(boca.hablando(), ojos.ocupado(), ojos.aviso(), boca.hayEspecial()) >= n;
+}
+
 bool pantallaResponde(BusOjo &b) {
   bool ok = false;
   bool rescato = conVigia(b.hw, [&] {
@@ -688,8 +693,8 @@ void actualizarClima() {
 void revisarAburrido() {
   static uint32_t ultimo = 0;
   const uint32_t MS_ABURRIDO = 20UL * 60 * 1000;
-  if (noche || ojos.expresion() != ESPERANDO || ojos.ocupado() || ojos.autoModo() ||
-      ojos.aviso() != AVISO_NINGUNO || boca.hayEspecial() || !caraReciente(10000)) return;
+  if (noche || ojos.expresion() != ESPERANDO || ojos.autoModo() || ocupadoDesde(OCUPA_ANIMACION) ||
+      !caraReciente(10000)) return;
   uint32_t now = millis();
   if (now - ultimaOrden < MS_ABURRIDO || (ultimo && now - ultimo < MS_ABURRIDO)) return;
   ultimo = now;
