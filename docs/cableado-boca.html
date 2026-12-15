@@ -215,11 +215,11 @@ ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 65ch
 
   <section>
     <h2>Controlarla por WiFi</h2>
-    <p>Además de los botones nuevos en <code>http://robotito.local</code>:</p>
+    <p>Además de los botones nuevos en <code>http://robotito.local</code> (cada orden lleva la llave del emparejamiento en la cabecera: <code>-H "X-Robotito-Token: TU_LLAVE"</code>):</p>
 <pre><code>curl "http://robotito.local/m?t=Reunion%20en%205%20min"     # mensaje 10 s (ms=0: fijo)
 curl "http://robotito.local/decir?t=Hola%20Fran"            # lo muestra y lo "dice"
-curl "http://robotito.local/dato?k=2&amp;n=CPU&amp;v=37%25"         # métrica propia en la casilla 2
-curl "http://robotito.local/dato?k=2"                       # vuelve la métrica normal
+curl "http://robotito.local/dato?c=2&amp;n=CPU&amp;v=37%25"         # métrica propia en la casilla 2
+curl "http://robotito.local/dato?c=2"                       # vuelve la métrica normal
 curl "http://robotito.local/brillo?v=60"                    # brillo 0–100</code></pre>
     <p>Las 4 casillas muestran por defecto: señal WiFi, cuadros por segundo de los ojos, tiempo encendido y avisos recibidos. Los avisos del Mac (email, Slack…) también aparecen escritos abajo.</p>
   </section>
