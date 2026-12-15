@@ -613,7 +613,7 @@ void recibirOTA(WiFiClient &c, long largo, long bloque) {
   cabeceras(c, 200, "application/json");
   c.print(F("{\"ok\":true}"));
   motivoReinicio = M_ACTUALIZACION;
-  reiniciarEn = millis() + 1500;
+  reinicio.empezar(millis(), 1500);
 }
 
 // ---- Modo configuración (red propia) ------------------------------------------------
@@ -671,14 +671,14 @@ void atenderConfig(WiFiClient &c, Peticion &p) {
     snprintf(m, sizeof(m), "Guardado! Me conecto a %s...", ssid);
     boca.mensaje(m, rgb565(90, 255, 160), 0);
     motivoReinicio = M_WIFI_NUEVO;
-    reiniciarEn = millis() + 2500;
+    reinicio.empezar(millis(), 2500);
   } else if (strcmp(p.ruta, "/fabrica") == 0) {
     almacen.borrarTodo();
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true}"));
     boca.mensaje("Vuelvo a como sal\xA1 de f\xA0" "brica...", BOCA_ALERTA, 0);
     motivoReinicio = M_FABRICA;
-    reiniciarEn = millis() + 1500;
+    reinicio.empezar(millis(), 1500);
   } else {
     // Cualquier otra dirección (p. ej. la prueba de internet del celular): a la configuración
     c.print(F("HTTP/1.1 302 Found\r\nLocation: http://192.168.4.1/\r\nConnection: close\r\n\r\n"));
@@ -1066,7 +1066,7 @@ void atenderNormal(WiFiClient &c, Peticion &p) {
     cabeceras(c, 200, "application/json");
     c.print(F("{\"ok\":true}"));
     motivoReinicio = M_PEDIDO;
-    reiniciarEn = millis() + 500;
+    reinicio.empezar(millis(), 500);
   } else {
     error(c, 404, "No encontrado");
   }

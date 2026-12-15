@@ -16,7 +16,7 @@
 
 inline float potencia6(float x) { float c = x * x * x; return c * c; }  // más barato que powf(x, 6)
 
-#include "Diagnostico.h"
+#include "Plazo.h"
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -163,7 +163,7 @@ public:
     _ultimoFrame = now;
     _inicioFps = now;
     _proxParpadeo = now + 1500;
-    _proxMirada = now + 1000;
+    _mirada.empezar(now, 1000);
     _proxAuto = now + 8000;
   }
 
@@ -192,7 +192,7 @@ public:
     // Primero mira bien hacia abajo, al ícono en la pantalla de la boca, y se queda ahí un rato
     _manualX = 0;
     _manualY = ABAJO_AVISO;
-    _manualHasta = millis() + MS_MIRAR_AVISO;
+    _manual.empezar(millis(), MS_MIRAR_AVISO);
   }
 
   void quitarAviso() {
@@ -256,7 +256,7 @@ public:
   void mirar(float x, float y, uint32_t ms = 4000) {
     _manualX = constrain(x, -1.0f, 1.0f) * RANGO_X;
     _manualY = constrain(y, -1.0f, 1.0f) * RANGO_Y;
-    _manualHasta = millis() + ms;
+    _manual.empezar(millis(), ms);
   }
 
   // mascara: 1 = ojo izquierdo, 2 = derecho, 3 = ambos (guiño si es solo uno)
@@ -408,11 +408,11 @@ private:
   float _microX = 0, _microY = 0;
   float _offX = 0, _offY = 0;  // sacudidas de entrada (sin resorte)
   float _manualX = 0, _manualY = 0;
-  uint32_t _manualHasta = 0;
+  Plazo _manual;
 
   uint32_t _ultimoFrame = 0;
   uint32_t _inicioExpr = 0;
-  uint32_t _proxMirada = 0;
+  Plazo _mirada;  // cuánto sostiene la mirada actual (apagado: toca mirar a otro lado)
   uint32_t _proxMicro = 0;
   uint32_t _proxParpadeo = 0;
   uint32_t _inicioParpadeo = 0;
@@ -446,7 +446,7 @@ private:
     _expr = e;
     _cambios++;
     _inicioExpr = now;
-    _proxMirada = 0;
+    _mirada.apagar();
     _finCabeceo = 0;
 
     const FormaOjo base = {64, 48, 12, 0, 0, 0, 0};
@@ -692,21 +692,21 @@ private:
 
   void microsaltos(uint32_t now) {
     if ((int32_t)(now - _proxMicro) < 0) return;
-    bool quieto = (_expr == DURMIENDO) || (int32_t)(_manualHasta - now) > 0;
+    bool quieto = (_expr == DURMIENDO) || _manual.corre(now);
     _microX = quieto ? 0 : random(-15, 16) / 10.0f;
     _microY = quieto ? 0 : random(-10, 11) / 10.0f;
     _proxMicro = now + random(400, 1300);
   }
 
   void miradaAleatoria(uint32_t now, float rx, float ry, uint32_t minMs, uint32_t maxMs) {
-    if ((int32_t)(now - _proxMirada) < 0) return;
+    if (_mirada.corre(now)) return;
     if (random(100) < 40) {
       _miraTgtX = 0; _miraTgtY = 0;
     } else {
       _miraTgtX = random(-100, 101) / 100.0f * rx;
       _miraTgtY = random(-100, 101) / 100.0f * ry;
     }
-    _proxMirada = now + random(minMs, maxMs);
+    _mirada.empezar(now, random(minMs, maxMs));
   }
 
   // Hacia dónde miran los ojos y efectos propios de cada expresión
@@ -715,7 +715,7 @@ private:
     uint32_t enExpr = now - _inicioExpr;
     _offX = _offY = 0;
 
-    bool manual = _expr != DURMIENDO && (int32_t)(_manualHasta - now) > 0;
+    bool manual = _expr != DURMIENDO && _manual.corre(now);
     if (manual) {
       _miraTgtX = _manualX;
       _miraTgtY = _manualY;
@@ -725,12 +725,12 @@ private:
       case ESPERANDO:
         if (!manual && _aviso == AVISO_NINGUNO) {
           miradaAleatoria(now, RANGO_X * 0.9f, RANGO_Y, 1200, 4000);
-        } else if (!manual && (int32_t)(now - _proxMirada) >= 0) {
+        } else if (!manual && !_mirada.corre(now)) {
           // Con un aviso en la boca: la mayor parte del tiempo lo mira, con vistazos cortos
           if (random(100) < 65) {
             _miraTgtX = random(-6, 7);
             _miraTgtY = ABAJO_AVISO;
-            _proxMirada = now + random(1500, 3200);
+            _mirada.empezar(now, random(1500, 3200));
           } else {
             miradaAleatoria(now, RANGO_X * 0.6f, RANGO_Y * 0.5f, 700, 1400);
           }
@@ -743,9 +743,9 @@ private:
         break;
       case PENSANDO:
         if (!manual) {
-          if ((int32_t)(now - _proxMirada) >= 0) {
+          if (!_mirada.corre(now)) {
             _ladoPensar = -_ladoPensar;
-            _proxMirada = now + random(2000, 4500);
+            _mirada.empezar(now, random(2000, 4500));
           }
           _miraTgtX = _ladoPensar * 20 + sinf(t * 3.0f) * 2.0f;
           _miraTgtY = -RANGO_Y - 1;
